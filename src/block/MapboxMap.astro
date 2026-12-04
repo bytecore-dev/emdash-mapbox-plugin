@@ -11,11 +11,14 @@ interface Props {
 	longitude: number;
 	latitude: number;
 	zoom: number;
+	flyTo?: boolean;
+	flyToZoom?: number;
 	pins?: MapPin[];
 	popup?: PinPopupComponent;
 }
 
-const { containerId, longitude, latitude, zoom, pins = [], popup: Popup } = Astro.props;
+const { containerId, longitude, latitude, zoom, flyTo = true, flyToZoom = 2, pins = [], popup: Popup } =
+	Astro.props;
 ---
 
 <div
@@ -24,6 +27,8 @@ const { containerId, longitude, latitude, zoom, pins = [], popup: Popup } = Astr
 	data-longitude={longitude}
 	data-latitude={latitude}
 	data-zoom={zoom}
+	data-fly-to={flyTo ? "true" : "false"}
+	data-fly-zoom={flyToZoom}
 >
 	<div id={containerId} class="mapbox-map__canvas" role="region" aria-label="Map"></div>
 	<p class="mapbox-map__message">Loading map…</p>

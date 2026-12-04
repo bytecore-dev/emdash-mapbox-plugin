@@ -2,6 +2,8 @@ import { Map as MapboxMap, Marker, Popup, setWorkerUrl } from "mapbox-gl/esm";
 import mapboxWorkerUrl from "mapbox-gl/dist/esm/worker.js?worker&url";
 import "mapbox-gl/mapbox-gl.css";
 
+import { pinZoom, readFlyEnabled, readFlyZoom } from "./fly-to";
+
 // The package's main file is a UMD bundle with no default export. The ESM build
 // names Map, Marker, and Popup, and its worker is a separate module.
 setWorkerUrl(mapboxWorkerUrl);
@@ -44,15 +46,35 @@ function pointerInside(node: EventTarget | null, container: HTMLElement | undefi
 	return container !== undefined && node instanceof Node && container.contains(node);
 }
 
+function flyTo(map: MapboxMap, longitude: number, latitude: number, zoom: number): void {
+	map.flyTo({ center: [longitude, latitude], zoom });
+}
+
+interface PinFlight {
+	zoom: number;
+	returnHome: () => void;
+}
+
 /**
  * Marker clicks must not reach the map. Mapbox opens a marker popup from the
  * map's click event, and the same event closes an open popup on `preclick`.
  * Stopping the marker click and opening here leaves the popup open. Enter and
- * Space still use Mapbox's own keypress handler.
+ * Space still use Mapbox's own keypress handler. The close button is Mapbox's;
+ * when flight is on, that button also returns the camera home. Escape does not.
  */
-function bindPinPopup(marker: Marker, element: HTMLElement, popup: Popup, openPopups: Popup[]): void {
+function bindPinPopup(
+	map: MapboxMap,
+	marker: Marker,
+	element: HTMLElement,
+	popup: Popup,
+	openPopups: Popup[],
+	longitude: number,
+	latitude: number,
+	flight: PinFlight | null,
+): void {
 	let pinned = false;
 	let closeTimer = 0;
+	let closeButtonBound = false;
 
 	const cancelClose = () => window.clearTimeout(closeTimer);
 	const scheduleClose = () => {
@@ -77,6 +99,13 @@ function bindPinPopup(marker: Marker, element: HTMLElement, popup: Popup, openPo
 		element.setAttribute("aria-expanded", "true");
 		document.addEventListener("keydown", onEscape);
 		const popupEl = popup.getElement();
+		if (flight && popupEl && !closeButtonBound) {
+			const closeButton = popupEl.querySelector(".mapboxgl-popup-close-button");
+			if (closeButton instanceof HTMLButtonElement) {
+				closeButtonBound = true;
+				closeButton.addEventListener("click", flight.returnHome);
+			}
+		}
 		if (!popupEl || !canHover()) return;
 		popupEl.addEventListener("mouseenter", cancelClose);
 		popupEl.addEventListener("mouseleave", (event) => {
@@ -99,6 +128,11 @@ function bindPinPopup(marker: Marker, element: HTMLElement, popup: Popup, openPo
 		pinned = true;
 		cancelClose();
 		if (!popup.isOpen()) marker.togglePopup();
+		if (flight) flyTo(map, longitude, latitude, flight.zoom);
+	});
+	element.addEventListener("keydown", (event) => {
+		if (!flight || (event.key !== "Enter" && event.key !== " ")) return;
+		flyTo(map, longitude, latitude, flight.zoom);
 	});
 
 	if (!canHover()) return;
@@ -113,7 +147,7 @@ function bindPinPopup(marker: Marker, element: HTMLElement, popup: Popup, openPo
 	});
 }
 
-function addPins(map: MapboxMap, root: HTMLElement): void {
+function addPins(map: MapboxMap, root: HTMLElement, flight: PinFlight | null): void {
 	const openPopups: Popup[] = [];
 	for (const pin of root.querySelectorAll<HTMLElement>(".mapbox-map__pin")) {
 		const longitude = readNumber(pin.dataset.longitude, Number.NaN);
@@ -142,7 +176,19 @@ function addPins(map: MapboxMap, root: HTMLElement): void {
 				className: "mapbox-map-popup",
 				focusAfterOpen: false,
 			}).setDOMContent(content);
-			bindPinPopup(marker, element, popup, openPopups);
+			bindPinPopup(map, marker, element, popup, openPopups, longitude, latitude, flight);
+		} else if (flight) {
+			element.setAttribute("role", "button");
+			element.tabIndex = 0;
+			element.addEventListener("click", (event) => {
+				event.stopPropagation();
+				flyTo(map, longitude, latitude, flight.zoom);
+			});
+			element.addEventListener("keydown", (event) => {
+				if (event.key !== "Enter" && event.key !== " ") return;
+				event.preventDefault();
+				flyTo(map, longitude, latitude, flight.zoom);
+			});
 		} else {
 			element.setAttribute("role", "img");
 		}
@@ -209,7 +255,8 @@ export async function mountMapboxMaps(): Promise<void> {
 				center: [longitude, latitude],
 				zoom,
 				fadeDuration: reducedMotion ? 0 : undefined,
-				cooperativeGestures: true,
+				// Pan, zoom, and rotate stay off. Mapbox still emits click.
+				interactive: false,
 			});
 		} catch {
 			showMessage(root, "The map could not be loaded.");
@@ -218,7 +265,26 @@ export async function mountMapboxMaps(): Promise<void> {
 
 		const status = root.querySelector<HTMLElement>(".mapbox-map__message");
 		if (status) status.hidden = true;
-		addPins(map, root);
+		const flight = readFlyEnabled(root.dataset.flyTo)
+			? {
+					zoom: pinZoom(zoom, readFlyZoom(root.dataset.flyZoom)),
+					returnHome: () => flyTo(map, longitude, latitude, zoom),
+				}
+			: null;
+		addPins(map, root, flight);
+		if (flight) {
+			const { returnHome } = flight;
+			map.on("click", (event) => {
+				const target = event.originalEvent.target;
+				if (
+					!(target instanceof Element) ||
+					target.closest(".mapboxgl-marker, .mapboxgl-popup, .mapboxgl-ctrl")
+				) {
+					return;
+				}
+				returnHome();
+			});
+		}
 
 		const fit = () => map.resize();
 		requestAnimationFrame(fit);

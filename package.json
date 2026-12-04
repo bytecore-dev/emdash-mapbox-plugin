@@ -21,7 +21,8 @@
 		"src/block",
 		"src/browser",
 		"src/map-container.ts",
-		"src/pins.ts"
+		"src/pins.ts",
+		"seed"
 	],
 	"scripts": {
 		"validate": "emdash-plugin validate",

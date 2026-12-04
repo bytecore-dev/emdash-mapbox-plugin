@@ -3,6 +3,7 @@
  * Standalone map. Drop it on any page, or register it as the `mapbox_map`
  * page block. It fills its parent. The access token comes from plugin settings.
  */
+import { readFlyEnabled, readFlyZoom } from "../browser/fly-to";
 import { mapElementId } from "../map-container";
 import { readPins, type MapPin, type PinPopupComponent } from "../pins";
 import MapboxMap from "./MapboxMap.astro";
@@ -12,6 +13,8 @@ interface MapboxBlockValue {
 	longitude?: number;
 	latitude?: number;
 	zoom?: number;
+	fly_to?: boolean | number | string | null;
+	fly_to_zoom?: number | string | null;
 	container_id?: string | null;
 	anchor_id?: string | null;
 	pins?: unknown;
@@ -28,6 +31,13 @@ interface Props {
 	/** Used when this map is not a page block. Block ids still append the block key. */
 	containerId?: string;
 	anchorId?: string;
+	/**
+	 * Fly to a pin on click, and back home from the map or the popup close button.
+	 * Defaults to on. A page block uses `value.fly_to`.
+	 */
+	flyTo?: boolean;
+	/** Extra zoom levels on the flight to a pin, from 0 to 8. Defaults to 2. */
+	flyToZoom?: number;
 	/** Standalone pins. A page block uses `value.pins` instead. */
 	pins?: MapPin[];
 	/**
@@ -37,7 +47,8 @@ interface Props {
 	popup?: PinPopupComponent;
 }
 
-const { value, blockKey, longitude, latitude, zoom, containerId, anchorId, pins, popup } = Astro.props;
+const { value, blockKey, longitude, latitude, zoom, containerId, anchorId, pins, popup, flyTo, flyToZoom } =
+	Astro.props;
 const longitudeValue = value?.longitude ?? longitude;
 const latitudeValue = value?.latitude ?? latitude;
 const zoomValue = value?.zoom ?? zoom;
@@ -50,6 +61,8 @@ const center =
 		? { longitude: longitudeValue, latitude: latitudeValue, zoom: zoomValue }
 		: null;
 const mapPins = readPins(value?.pins ?? pins);
+const flyToEnabled = readFlyEnabled(value?.fly_to, flyTo ?? true);
+const flyToZoomValue = readFlyZoom(value?.fly_to_zoom ?? flyToZoom);
 ---
 
 <section class="mapbox-block" id={anchor || undefined}>
@@ -60,6 +73,8 @@ const mapPins = readPins(value?.pins ?? pins);
 				longitude={center.longitude}
 				latitude={center.latitude}
 				zoom={center.zoom}
+				flyTo={flyToEnabled}
+				flyToZoom={flyToZoomValue}
 				pins={mapPins}
 				popup={popup}
 			/>
