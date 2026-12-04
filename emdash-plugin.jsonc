@@ -1,0 +1,20 @@
+{
+	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+
+	"slug": "mapbox",
+	"publisher": "did:plc:tawthsdbnqnl3givdespvf2t",
+
+	"license": "MIT",
+	"author": { "name": "Douglas McConnachie" },
+	"security": { "url": "https://github.com/dougal83/emdash-mapbox-plugin/issues" },
+	"repo": "https://github.com/dougal83/emdash-mapbox-plugin",
+
+	// Trust contract — what runtime APIs the plugin asks for.
+	// Empty arrays mean no extra privileges beyond logging,
+	// KV, and route/hook registration. Changing these between
+	// releases requires a version bump because installed
+	// users have consented to the old contract.
+	"capabilities": [],
+	"allowedHosts": [],
+	"storage": {}
+}
