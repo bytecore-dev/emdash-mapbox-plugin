@@ -4,6 +4,7 @@
  * page block. It fills its parent. The access token comes from plugin settings.
  */
 import { mapElementId } from "../map-container";
+import { readPins, type MapPin, type PinPopupComponent } from "../pins";
 import MapboxMap from "./MapboxMap.astro";
 
 interface MapboxBlockValue {
@@ -13,6 +14,7 @@ interface MapboxBlockValue {
 	zoom?: number;
 	container_id?: string | null;
 	anchor_id?: string | null;
+	pins?: unknown;
 }
 
 interface Props {
@@ -26,9 +28,16 @@ interface Props {
 	/** Used when this map is not a page block. Block ids still append the block key. */
 	containerId?: string;
 	anchorId?: string;
+	/** Standalone pins. A page block uses `value.pins` instead. */
+	pins?: MapPin[];
+	/**
+	 * Renders the body of each pin popup. The plugin uses an image and a
+	 * paragraph when this is omitted.
+	 */
+	popup?: PinPopupComponent;
 }
 
-const { value, blockKey, longitude, latitude, zoom, containerId, anchorId } = Astro.props;
+const { value, blockKey, longitude, latitude, zoom, containerId, anchorId, pins, popup } = Astro.props;
 const longitudeValue = value?.longitude ?? longitude;
 const latitudeValue = value?.latitude ?? latitude;
 const zoomValue = value?.zoom ?? zoom;
@@ -40,6 +49,7 @@ const center =
 	typeof zoomValue === "number"
 		? { longitude: longitudeValue, latitude: latitudeValue, zoom: zoomValue }
 		: null;
+const mapPins = readPins(value?.pins ?? pins);
 ---
 
 <section class="mapbox-block" id={anchor || undefined}>
@@ -50,6 +60,8 @@ const center =
 				longitude={center.longitude}
 				latitude={center.latitude}
 				zoom={center.zoom}
+				pins={mapPins}
+				popup={popup}
 			/>
 		) : (
 			<p class="mapbox-block__message">This map needs a longitude, latitude, and zoom level.</p>

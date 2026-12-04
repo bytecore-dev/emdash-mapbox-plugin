@@ -4,14 +4,18 @@
  * In normal page flow the parent size is indefinite, so the block uses a 16:9
  * box from its own width and the map canvas fills that box.
  */
+import { pinLabel, type MapPin, type PinPopupComponent } from "../pins";
+
 interface Props {
 	containerId: string;
 	longitude: number;
 	latitude: number;
 	zoom: number;
+	pins?: MapPin[];
+	popup?: PinPopupComponent;
 }
 
-const { containerId, longitude, latitude, zoom } = Astro.props;
+const { containerId, longitude, latitude, zoom, pins = [], popup: Popup } = Astro.props;
 ---
 
 <div
@@ -23,6 +27,52 @@ const { containerId, longitude, latitude, zoom } = Astro.props;
 >
 	<div id={containerId} class="mapbox-map__canvas" role="region" aria-label="Map"></div>
 	<p class="mapbox-map__message">Loading map…</p>
+	{
+		pins.length > 0 && (
+			<ul class="mapbox-map__pins" hidden>
+				{pins.map((pin: MapPin) => {
+					const label = pinLabel(pin);
+					const hasPopup = Boolean(pin.image || pin.text || pin.link);
+					const body = (
+						<>
+							{pin.image && (
+								<img
+									src={pin.image.src}
+									alt={pin.image.alt}
+									width={pin.image.width}
+									height={pin.image.height}
+									loading="lazy"
+									decoding="async"
+								/>
+							)}
+							{pin.text && <p>{pin.text}</p>}
+							{!pin.image && !pin.text && pin.link && <p>{label}</p>}
+						</>
+					);
+					return (
+						<li
+							class="mapbox-map__pin"
+							data-longitude={pin.longitude}
+							data-latitude={pin.latitude}
+							data-label={label}
+						>
+							{hasPopup && (
+								<div data-mapbox-pin-content>
+									{Popup ? (
+										<Popup text={pin.text} image={pin.image} label={label} link={pin.link} />
+									) : (
+										<div class="mapbox-map__pin-content">
+											{pin.link ? <a href={pin.link}>{body}</a> : body}
+										</div>
+									)}
+								</div>
+							)}
+						</li>
+					);
+				})}
+			</ul>
+		)
+	}
 </div>
 
 <script>
@@ -69,5 +119,51 @@ const { containerId, longitude, latitude, zoom } = Astro.props;
 
 	.mapbox-map__message[hidden] {
 		display: none;
+	}
+
+	:global(.mapboxgl-marker[role="button"]) {
+		cursor: pointer;
+	}
+
+	:global(.mapboxgl-marker:focus-visible) {
+		outline: 2px solid CanvasText;
+		outline-offset: 2px;
+	}
+
+	:global(.mapbox-map-popup .mapboxgl-popup-content) {
+		padding: 0.75rem;
+		background: Canvas;
+		color: CanvasText;
+	}
+
+	:global(.mapbox-map__pin-content) {
+		display: grid;
+		gap: 0.5rem;
+		max-inline-size: 16rem;
+	}
+
+	:global(.mapbox-map__pin-content img) {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+		max-block-size: 10rem;
+		object-fit: cover;
+	}
+
+	:global(.mapbox-map__pin-content > a) {
+		display: grid;
+		gap: 0.5rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	:global(.mapbox-map__pin-content > a:focus-visible) {
+		outline: 2px solid CanvasText;
+		outline-offset: 2px;
+	}
+
+	:global(.mapbox-map__pin-content p) {
+		margin: 0;
+		white-space: pre-wrap;
 	}
 </style>

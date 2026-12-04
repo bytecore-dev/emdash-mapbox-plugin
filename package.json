@@ -12,14 +12,16 @@
 		},
 		"./sandbox": "./dist/plugin.mjs",
 		"./block": "./src/block/Mapbox.astro",
-		"./map-container": "./src/map-container.ts"
+		"./map-container": "./src/map-container.ts",
+		"./pins": "./src/pins.ts"
 	},
 	"files": [
 		"dist",
 		"emdash-plugin.jsonc",
 		"src/block",
 		"src/browser",
-		"src/map-container.ts"
+		"src/map-container.ts",
+		"src/pins.ts"
 	],
 	"scripts": {
 		"validate": "emdash-plugin validate",
@@ -41,5 +43,8 @@
 		"emdash": "^1.0.0",
 		"typescript": "^5.9.0",
 		"vitest": "^4.1.0"
+	},
+	"dependencies": {
+		"mapbox-gl": "3.36.0"
 	}
 }

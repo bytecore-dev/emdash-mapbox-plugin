@@ -82,6 +82,31 @@ In `seed/seed.json`, add a `mapbox_map` block type and allow it on the page bloc
 					"validation": { "min": 0, "max": 22 }
 				},
 				{
+					"slug": "pins",
+					"label": "Pins (up to 100)",
+					"type": "repeater",
+					"validation": {
+						"maxItems": 100,
+						"subFields": [
+							{
+								"slug": "longitude",
+								"label": "Longitude (east-west, -180 to 180)",
+								"type": "number",
+								"required": true
+							},
+							{
+								"slug": "latitude",
+								"label": "Latitude (north-south, -90 to 90)",
+								"type": "number",
+								"required": true
+							},
+							{ "slug": "text", "label": "Popup text", "type": "text" },
+							{ "slug": "image", "label": "Popup image", "type": "image" },
+							{ "slug": "link", "label": "Popup link", "type": "url" }
+						]
+					}
+				},
+				{
 					"slug": "container_id",
 					"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
 					"type": "string",
@@ -145,7 +170,112 @@ const components = defineBlockComponents<PageLayoutBlock>({
 </article>
 ```
 
-`defineBlockComponents` needs one component for every `_type` that field allows. Add `mapbox_map: Mapbox` to the map you already pass to `<Blocks>` when the page already has other block types. Use the generated union for that field in place of `PageLayoutBlock`.
+`defineBlockComponents` needs one component for every `_type` that field allows. Add `mapbox_map: Mapbox` to the map you already pass to `<Blocks>` when the page already has other block types. Use the generated union for that field in place of `PageLayoutBlock`. To style the pin popup, register the site component from [Style the popup](#style-the-popup) instead of `mapbox/block`.
+
+Each map accepts up to 100 pins. A pin needs a longitude and latitude. Popup text, a popup image, and a popup link are optional. A pin with any of those opens a popup on click, on hover with a fine pointer, and with Enter or Space. Escape, the close button, or a click on the map dismisses it. The popup shows those elements from the page. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with none of the three stays a marker.
+
+### Style the popup
+
+The popup body can be an Astro component. The plugin renders it once for each pin that has text, an image, or a link, and passes:
+
+| Prop | What it is |
+| --- | --- |
+| `text` | The pin's popup text, when the editor entered some. |
+| `image` | `{ src, alt, width?, height? }` when the pin has an image. `src` is an `http(s)` URL or a same-site path. |
+| `link` | The popup link, when the editor entered a safe one. Wrap the body in one `<a href={link}>` so a click on the content follows it. The default body does this. |
+| `label` | A short name for the pin: the text, otherwise the image alt, otherwise "Map pin". |
+
+`MapPinImage` comes from `mapbox/pins`. Put the component's layout and `<style>` in the site, for example `src/components/PinPopup.astro`. The rules in that `<style>` stay attached to these elements after Mapbox moves them into the popup. Leave the component server-rendered, with no `client:` directive. The arrow, close button, and padding are Mapbox's frame. That frame has the class `mapbox-map-popup`, so site CSS can target `.mapbox-map-popup` when the frame itself should change. Omit `popup` and the plugin renders an image and a paragraph, wrapped in the link when the pin has one.
+
+```astro
+---
+import type { MapPinImage } from "mapbox/pins";
+
+interface Props {
+	text?: string;
+	image?: MapPinImage;
+	label: string;
+	link?: string;
+}
+
+const { text, image, label, link } = Astro.props;
+const caption = text || (!image && link ? label : "");
+const figure = (
+	<figure class="pin-popup">
+		{image && <img src={image.src} alt={image.alt} width={image.width} height={image.height} />}
+		{caption && <figcaption>{caption}</figcaption>}
+	</figure>
+);
+---
+
+{link ? <a href={link}>{figure}</a> : figure}
+
+<style>
+	.pin-popup {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		max-inline-size: 16rem;
+	}
+
+	.pin-popup img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+		max-block-size: 10rem;
+		object-fit: cover;
+		border-radius: 0.5rem;
+	}
+
+	.pin-popup figcaption {
+		margin: 0;
+		color: var(--color-text);
+		font: 500 0.95rem/1.4 var(--font-heading, sans-serif);
+		white-space: pre-wrap;
+	}
+</style>
+```
+
+`<Blocks>` renders the component you register, and it does not take a `popup` prop of its own. Register a thin site component that passes `PinPopup` through to `mapbox/block`:
+
+```astro
+---
+import type { BlockComponentProps } from "emdash/ui";
+import Mapbox from "mapbox/block";
+import type { PageLayoutBlock } from "../../emdash-env";
+import PinPopup from "./PinPopup.astro";
+
+type Props = BlockComponentProps<Extract<PageLayoutBlock, { _type: "mapbox_map" }>>;
+---
+
+<Mapbox {...Astro.props} popup={PinPopup} />
+```
+
+```astro
+import MapboxBlock from "../components/Mapbox.astro";
+
+const components = defineBlockComponents<PageLayoutBlock>({
+	mapbox_map: MapboxBlock,
+});
+```
+
+A map that is not a page block takes the same prop: `<Mapbox popup={PinPopup} longitude={-71.06776} latitude={42.35816} zoom={9} />`.
+
+```astro
+<Mapbox
+	longitude={-71.06776}
+	latitude={42.35816}
+	zoom={9}
+	pins={[
+		{
+			longitude: -71.06,
+			latitude: 42.36,
+			text: "Office",
+			image: { src: "https://example.com/office.jpg", alt: "Front door" },
+		},
+	]}
+/>
+```
 
 `<Blocks>` passes `value`, `blockKey`, and `index` into the component. The canvas id is `{container id or "map"}-{block key}`. A block whose key is `contact-map` and whose container id is empty renders as `map-contact-map`. `anchor_id` is the section id used by links such as `/about#map`.
 
@@ -177,7 +307,15 @@ To seed a page instead of using the editor, put this object in that page's block
 	"longitude": -71.06776,
 	"latitude": 42.35816,
 	"zoom": 9,
-	"anchor_id": "map"
+	"anchor_id": "map",
+	"pins": [
+		{
+			"longitude": -71.06,
+			"latitude": 42.36,
+			"text": "Office",
+			"link": "https://example.com/office"
+		}
+	]
 }
 ```
 
@@ -185,7 +323,7 @@ To seed a page instead of using the editor, put this object in that page's block
 
 The block fills its parent (`inline-size` and `block-size` are `100%`). In normal page flow the parent has no set height, so the block keeps a 16:9 box and the map canvas fills that box. Give the parent a block size when the map should take a different height.
 
-The browser loads Mapbox GL JS v3.36.0 from `api.mapbox.com`. The map uses the Mapbox Standard style, keeps attribution, and turns on cooperative gestures so the page can still scroll. `prefers-reduced-motion: reduce` sets `fadeDuration` to `0`.
+The site bundle includes the `mapbox-gl` package at v3.36.0. Map tiles and the Standard style still load from Mapbox. The map keeps attribution and turns on cooperative gestures so the page can still scroll. `prefers-reduced-motion: reduce` sets `fadeDuration` to `0`.
 
 ## Develop
 
