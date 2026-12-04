@@ -1,6 +1,191 @@
 # mapbox
 
-A sandboxed plugin for [EmDash CMS](https://emdashcms.com).
+A sandboxed [EmDash](https://emdashcms.com) plugin that shows a [Mapbox GL JS](https://docs.mapbox.com/mapbox-gl-js/example/simple-map/) map on a page.
+
+The plugin owns the access token, the public config route, and the map component. The site owns the page-block schema and renders the component. Sandboxed plugins cannot register a page block themselves, so every site repeats the site steps below. The file paths match the [starter template](https://github.com/emdash-cms/emdash/tree/main/templates/starter).
+
+## Use on a site
+
+Build the plugin once so `dist/` exists, then install it from the site:
+
+```sh
+# in the mapbox plugin directory
+pnpm install
+pnpm run build
+
+# in the site directory
+pnpm add file:../mapbox
+```
+
+The package name is `mapbox`. A published install uses the same name once this package is no longer private.
+
+### 1. Register the plugin
+
+In `astro.config.mjs`, import the package and pass it to EmDash. On Node, the plugin runs in-process through `plugins`:
+
+```js
+import emdash from "emdash/astro";
+import mapbox from "mapbox";
+
+export default defineConfig({
+	integrations: [
+		emdash({
+			plugins: [mapbox],
+			// database, storage, and the rest of the site config stay as they are
+		}),
+	],
+});
+```
+
+On a host that has a sandbox runner, pass the same descriptor as `sandboxed: [mapbox]` and leave `plugins` for in-process plugins.
+
+The site needs `EMDASH_ENCRYPTION_KEY` in its environment. The access token is stored as an encrypted plugin secret. Generate a key with `pnpm exec emdash secrets generate` and put the printed value in `.env`. Do not commit that file.
+
+### 2. Add the block type
+
+In `seed/seed.json`, add a `mapbox_map` block type and allow it on the page blocks field. Editors set the center and zoom here. The token stays in plugin settings.
+
+```json
+{
+	"slug": "mapbox_map",
+	"label": "Map",
+	"description": "A Mapbox map. The access token is the Mapbox plugin setting, not a field on this block.",
+	"icon": "map-pin",
+	"category": "Mapbox",
+	"currentVersion": 1,
+	"versions": [
+		{
+			"version": 1,
+			"fields": [
+				{
+					"slug": "longitude",
+					"label": "Center longitude (east-west, -180 to 180)",
+					"type": "number",
+					"required": true,
+					"defaultValue": -71.06776,
+					"validation": { "min": -180, "max": 180 }
+				},
+				{
+					"slug": "latitude",
+					"label": "Center latitude (north-south, -90 to 90)",
+					"type": "number",
+					"required": true,
+					"defaultValue": 42.35816,
+					"validation": { "min": -90, "max": 90 }
+				},
+				{
+					"slug": "zoom",
+					"label": "Zoom level (0 to 22)",
+					"type": "number",
+					"required": true,
+					"defaultValue": 9,
+					"validation": { "min": 0, "max": 22 }
+				},
+				{
+					"slug": "container_id",
+					"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
+					"type": "string",
+					"validation": { "pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$" }
+				},
+				{
+					"slug": "anchor_id",
+					"label": "Section ID (lowercase, for links like /#map)",
+					"type": "string",
+					"validation": { "pattern": "^(?:$|[a-z][a-z0-9_-]*)$" }
+				}
+			]
+		}
+	]
+}
+```
+
+Allow `"mapbox_map"` on the blocks field that should offer the map. The starter template's pages collection stores body copy in a Portable Text field named `content`, so add a blocks field for the map. This one is named `layout`:
+
+```json
+{
+	"slug": "layout",
+	"label": "Layout",
+	"type": "blocks",
+	"validation": {
+		"allowedTypes": ["mapbox_map"],
+		"maxItems": 20
+	}
+}
+```
+
+On a blocks field that already exists, add `"mapbox_map"` to its `allowedTypes` and keep the types that field already allows.
+
+A new, empty database applies `seed/seed.json` on first start. A database that already has content does not pick up a new block type on its own. From the site directory, apply the schema and leave existing pages alone:
+
+```sh
+pnpm exec emdash seed seed/seed.json --no-content --on-conflict update
+```
+
+`--on-conflict update` also writes site settings that are stored in the seed. Restart the dev server afterward. EmDash regenerates `emdash-env.d.ts`. Leave that file generated. The block union is named from the collection and the field, so a pages field named `layout` produces `PageLayoutBlock`.
+
+### 3. Render the block
+
+Import `Mapbox` from `mapbox/block`. The starter template renders a page in `src/pages/[slug].astro`. Register the component for `mapbox_map` and pass the blocks field to `<Blocks>` there, next to the existing `<PortableText>`:
+
+```astro
+---
+import { Blocks, defineBlockComponents, PortableText } from "emdash/ui";
+import type { PageLayoutBlock } from "../../emdash-env";
+import Mapbox from "mapbox/block";
+
+const components = defineBlockComponents<PageLayoutBlock>({
+	mapbox_map: Mapbox,
+});
+---
+
+<article>
+	<h1>{page.data.title}</h1>
+	<PortableText value={page.data.content} />
+	<Blocks value={page.data.layout} components={components} />
+</article>
+```
+
+`defineBlockComponents` needs one component for every `_type` that field allows. Add `mapbox_map: Mapbox` to the map you already pass to `<Blocks>` when the page already has other block types. Use the generated union for that field in place of `PageLayoutBlock`.
+
+`<Blocks>` passes `value`, `blockKey`, and `index` into the component. The canvas id is `{container id or "map"}-{block key}`. A block whose key is `contact-map` and whose container id is empty renders as `map-contact-map`. `anchor_id` is the section id used by links such as `/about#map`.
+
+The same component can sit on a page by itself. `containerId` is optional and defaults to `map`. Give each map its own id when a page has more than one.
+
+```astro
+---
+import Mapbox from "mapbox/block";
+---
+
+<Mapbox longitude={-71.06776} latitude={42.35816} zoom={9} containerId="office" />
+```
+
+### 4. Save a token and add the block
+
+In the admin, open the Mapbox plugin settings and save **Mapbox access token**. Use a public token from [account.mapbox.com](https://account.mapbox.com/). It starts with `pk.`. Mapbox GL reads the token in the browser, so restrict it by URL. Secret tokens (`sk.`) are stored and are not returned by `GET /_emdash/api/plugins/mapbox/mapConfig`.
+
+Until a `pk.` token is saved, the block shows: "Add a public Mapbox access token (pk.) in the Mapbox plugin settings."
+
+Add a **Map** block on a page. Longitude is east-west, latitude is north-south, and Mapbox receives them as `[longitude, latitude]`. The defaults match the simple-map example: longitude `-71.06776`, latitude `42.35816`, zoom `9`.
+
+To seed a page instead of using the editor, put this object in that page's blocks field:
+
+```json
+{
+	"_type": "mapbox_map",
+	"_version": 1,
+	"_key": "office-map",
+	"longitude": -71.06776,
+	"latitude": 42.35816,
+	"zoom": 9,
+	"anchor_id": "map"
+}
+```
+
+### What the visitor sees
+
+The block fills its parent (`inline-size` and `block-size` are `100%`). In normal page flow the parent has no set height, so the block keeps a 16:9 box and the map canvas fills that box. Give the parent a block size when the map should take a different height.
+
+The browser loads Mapbox GL JS v3.36.0 from `api.mapbox.com`. The map uses the Mapbox Standard style, keeps attribution, and turns on cooperative gestures so the page can still scroll. `prefers-reduced-motion: reduce` sets `fadeDuration` to `0`.
 
 ## Develop
 
@@ -12,13 +197,9 @@ pnpm run test
 pnpm run build
 ```
 
-To test against a running EmDash site, run `pnpm run dev` in this
-directory (rebuilds on save) and `pnpm add file:../path/to/this`
-in the site. Then `import mapbox from "mapbox"` and pass
-it into `emdash({ sandboxed: [mapbox] })`.
+`pnpm run dev` in this directory rebuilds the plugin on save. Reinstall or refresh the site link after a build when the site resolves `file:../mapbox`.
 
-`pnpm run test` builds the plugin and runs its tests through Worker Loader using
-EmDash's production sandbox wrapper and host bridge.
+`pnpm run test` builds the plugin and runs its tests through Worker Loader using EmDash's production sandbox wrapper and host bridge.
 
 ## Publish
 
@@ -27,18 +208,10 @@ pnpm run login -- alice.example.com
 pnpm run publish          # builds and uploads artifacts to your PDS
 ```
 
-To publish from GitHub Actions, run `pnpm run release:setup`. The command
-creates one shared workflow at the Git repository root.
+To publish from GitHub Actions, run `pnpm run release:setup`. The command creates one shared workflow at the Git repository root.
 
 ## Version bumps
 
-Bump `version` in `package.json` when you ship a release. The
-scaffold's `emdash-plugin.jsonc` deliberately omits `version` —
-the build pipeline reads it from `package.json` so there's a single
-source of truth. **Bump major** for breaking changes, **bump minor**
-for new routes or hooks, **bump patch** for fixes.
+Bump `version` in `package.json` when you ship a release. `emdash-plugin.jsonc` omits `version` on purpose. The build reads it from `package.json`. Bump major for breaking changes, minor for new routes or hooks, and patch for fixes.
 
-You MUST bump version whenever you change `capabilities`, `allowedHosts`,
-or `storage` in the manifest. Installed users have consented to the
-old trust contract; a change without a version bump would let new
-behaviour slip past consent.
+Bump the version whenever `capabilities`, `allowedHosts`, or `storage` change in the manifest. Installed users have consented to the previous trust contract.
