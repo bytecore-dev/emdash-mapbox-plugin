@@ -28,12 +28,12 @@ import emdash from "emdash/astro";
 import mapbox from "mapbox";
 
 export default defineConfig({
-	integrations: [
-		emdash({
-			plugins: [mapbox],
-			// database, storage, and the rest of the site config stay as they are
-		}),
-	],
+  integrations: [
+    emdash({
+      plugins: [mapbox],
+      // database, storage, and the rest of the site config stay as they are
+    }),
+  ],
 });
 ```
 
@@ -47,80 +47,93 @@ In `seed/seed.json`, add a `mapbox_map` block type and allow it on the page bloc
 
 ```json
 {
-	"slug": "mapbox_map",
-	"label": "Map",
-	"description": "A Mapbox map. The access token is the Mapbox plugin setting, not a field on this block.",
-	"icon": "map-pin",
-	"category": "Mapbox",
-	"currentVersion": 1,
-	"versions": [
-		{
-			"version": 1,
-			"fields": [
-				{
-					"slug": "longitude",
-					"label": "Center longitude (east-west, -180 to 180)",
-					"type": "number",
-					"required": true,
-					"defaultValue": -71.06776,
-					"validation": { "min": -180, "max": 180 }
-				},
-				{
-					"slug": "latitude",
-					"label": "Center latitude (north-south, -90 to 90)",
-					"type": "number",
-					"required": true,
-					"defaultValue": 42.35816,
-					"validation": { "min": -90, "max": 90 }
-				},
-				{
-					"slug": "zoom",
-					"label": "Zoom level (0 to 22)",
-					"type": "number",
-					"required": true,
-					"defaultValue": 9,
-					"validation": { "min": 0, "max": 22 }
-				},
-				{
-					"slug": "pins",
-					"label": "Pins (up to 100)",
-					"type": "repeater",
-					"validation": {
-						"maxItems": 100,
-						"subFields": [
-							{
-								"slug": "longitude",
-								"label": "Longitude (east-west, -180 to 180)",
-								"type": "number",
-								"required": true
-							},
-							{
-								"slug": "latitude",
-								"label": "Latitude (north-south, -90 to 90)",
-								"type": "number",
-								"required": true
-							},
-							{ "slug": "text", "label": "Popup text", "type": "text" },
-							{ "slug": "image", "label": "Popup image", "type": "image" },
-							{ "slug": "link", "label": "Popup link", "type": "url" }
-						]
-					}
-				},
-				{
-					"slug": "container_id",
-					"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
-					"type": "string",
-					"validation": { "pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$" }
-				},
-				{
-					"slug": "anchor_id",
-					"label": "Section ID (lowercase, for links like /#map)",
-					"type": "string",
-					"validation": { "pattern": "^(?:$|[a-z][a-z0-9_-]*)$" }
-				}
-			]
-		}
-	]
+  "slug": "mapbox_map",
+  "label": "Map",
+  "description": "A Mapbox map. Remember to set the access token in plugin settings.",
+  "icon": "map-pin",
+  "category": "Mapbox",
+  "currentVersion": 1,
+  "versions": [
+    {
+      "version": 1,
+      "fields": [
+        {
+          "slug": "longitude",
+          "label": "Center longitude",
+          "type": "number",
+          "required": true,
+          "defaultValue": 0.0,
+          "validation": { "min": -180, "max": 180 }
+        },
+        {
+          "slug": "latitude",
+          "label": "Center latitude",
+          "type": "number",
+          "required": true,
+          "defaultValue": 51.4779,
+          "validation": { "min": -90, "max": 90 }
+        },
+        {
+          "slug": "zoom",
+          "label": "Zoom level (0 to 22)",
+          "type": "number",
+          "required": true,
+          "defaultValue": 9,
+          "validation": { "min": 0, "max": 22 }
+        },
+        {
+          "slug": "fly_to",
+          "label": "Fly to a pin on click",
+          "type": "boolean",
+          "defaultValue": true
+        },
+        {
+          "slug": "fly_to_zoom",
+          "label": "Fly to zoom level (from 0 to 8)",
+          "type": "integer",
+          "defaultValue": 2,
+          "validation": { "min": 0, "max": 8 }
+        },
+        {
+          "slug": "pins",
+          "label": "Pins (up to 100)",
+          "type": "repeater",
+          "validation": {
+            "maxItems": 100,
+            "subFields": [
+              {
+                "slug": "longitude",
+                "label": "Longitude (east-west, -180 to 180)",
+                "type": "number",
+                "required": true
+              },
+              {
+                "slug": "latitude",
+                "label": "Latitude (north-south, -90 to 90)",
+                "type": "number",
+                "required": true
+              },
+              { "slug": "text", "label": "Popup text", "type": "text" },
+              { "slug": "image", "label": "Popup image", "type": "image" },
+              { "slug": "link", "label": "Popup link", "type": "url" }
+            ]
+          }
+        },
+        {
+          "slug": "container_id",
+          "label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
+          "type": "string",
+          "validation": { "pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$" }
+        },
+        {
+          "slug": "anchor_id",
+          "label": "Section ID (lowercase, for links like /#map)",
+          "type": "string",
+          "validation": { "pattern": "^(?:$|[a-z][a-z0-9_-]*)$" }
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -128,13 +141,13 @@ Allow `"mapbox_map"` on the blocks field that should offer the map. The starter 
 
 ```json
 {
-	"slug": "layout",
-	"label": "Layout",
-	"type": "blocks",
-	"validation": {
-		"allowedTypes": ["mapbox_map"],
-		"maxItems": 20
-	}
+  "slug": "layout",
+  "label": "Layout",
+  "type": "blocks",
+  "validation": {
+    "allowedTypes": ["mapbox_map"],
+    "maxItems": 20
+  }
 }
 ```
 
@@ -172,18 +185,18 @@ const components = defineBlockComponents<PageLayoutBlock>({
 
 `defineBlockComponents` needs one component for every `_type` that field allows. Add `mapbox_map: Mapbox` to the map you already pass to `<Blocks>` when the page already has other block types. Use the generated union for that field in place of `PageLayoutBlock`. To style the pin popup, register the site component from [Style the popup](#style-the-popup) instead of `mapbox/block`.
 
-Each map accepts up to 100 pins. A pin needs a longitude and latitude. Popup text, a popup image, and a popup link are optional. A pin with any of those opens a popup on click, on hover with a fine pointer, and with Enter or Space. Escape, the close button, or a click on the map dismisses it. The popup shows those elements from the page. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with none of the three stays a marker.
+Each map accepts up to 100 pins. A pin needs a longitude and latitude. Popup text, a popup image, and a popup link are optional. A pin with any of those opens a popup on click, on hover with a fine pointer, and with Enter or Space. `fly_to` defaults to on. A click on a pin then flies the camera to that pin and zooms in by `fly_to_zoom` levels (2 unless the editor sets another whole number from 0 to 8). Enter or Space does the same flight. A click on the map that misses every pin, or the popup close button, closes an open popup and flies back to the block's center and original zoom. Escape dismisses the popup and leaves the camera where it is. Turn `fly_to` off and clicks only open and close the popup. The popup shows those elements from the page. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with none of the three stays a marker, and a click still flies to it while `fly_to` is on.
 
 ### Style the popup
 
 The popup body can be an Astro component. The plugin renders it once for each pin that has text, an image, or a link, and passes:
 
-| Prop | What it is |
-| --- | --- |
-| `text` | The pin's popup text, when the editor entered some. |
-| `image` | `{ src, alt, width?, height? }` when the pin has an image. `src` is an `http(s)` URL or a same-site path. |
-| `link` | The popup link, when the editor entered a safe one. Wrap the body in one `<a href={link}>` so a click on the content follows it. The default body does this. |
-| `label` | A short name for the pin: the text, otherwise the image alt, otherwise "Map pin". |
+| Prop    | What it is                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `text`  | The pin's popup text, when the editor entered some.                                                                                                          |
+| `image` | `{ src, alt, width?, height? }` when the pin has an image. `src` is an `http(s)` URL or a same-site path.                                                    |
+| `link`  | The popup link, when the editor entered a safe one. Wrap the body in one `<a href={link}>` so a click on the content follows it. The default body does this. |
+| `label` | A short name for the pin: the text, otherwise the image alt, otherwise "Map pin".                                                                            |
 
 `MapPinImage` comes from `mapbox/pins`. Put the component's layout and `<style>` in the site, for example `src/components/PinPopup.astro`. The rules in that `<style>` stay attached to these elements after Mapbox moves them into the popup. Leave the component server-rendered, with no `client:` directive. The arrow, close button, and padding are Mapbox's frame. That frame has the class `mapbox-map-popup`, so site CSS can target `.mapbox-map-popup` when the frame itself should change. Omit `popup` and the plugin renders an image and a paragraph, wrapped in the link when the pin has one.
 
@@ -259,7 +272,7 @@ const components = defineBlockComponents<PageLayoutBlock>({
 });
 ```
 
-A map that is not a page block takes the same prop: `<Mapbox popup={PinPopup} longitude={-71.06776} latitude={42.35816} zoom={9} />`.
+A map that is not a page block takes the same props. `flyTo` defaults to on and `flyToZoom` defaults to `2` (a whole number from 0 to 8): `<Mapbox popup={PinPopup} longitude={-71.06776} latitude={42.35816} zoom={9} flyToZoom={4} />`. Pass `flyTo={false}` to leave the camera still.
 
 ```astro
 <Mapbox
@@ -295,27 +308,29 @@ In the admin, open the Mapbox plugin settings and save **Mapbox access token**. 
 
 Until a `pk.` token is saved, the block shows: "Add a public Mapbox access token (pk.) in the Mapbox plugin settings."
 
-Add a **Map** block on a page. Longitude is east-west, latitude is north-south, and Mapbox receives them as `[longitude, latitude]`. The defaults match the simple-map example: longitude `-71.06776`, latitude `42.35816`, zoom `9`.
+Add a **Map** block on a page. Longitude is east-west, latitude is north-south, and Mapbox receives them as `[longitude, latitude]`. The block defaults are longitude `0`, latitude `51.4779`, and zoom `9`. The same block type, layout field, and example page are in `seed/seed.json` in this package.
 
 To seed a page instead of using the editor, put this object in that page's blocks field:
 
 ```json
 {
-	"_type": "mapbox_map",
-	"_version": 1,
-	"_key": "office-map",
-	"longitude": -71.06776,
-	"latitude": 42.35816,
-	"zoom": 9,
-	"anchor_id": "map",
-	"pins": [
-		{
-			"longitude": -71.06,
-			"latitude": 42.36,
-			"text": "Office",
-			"link": "https://example.com/office"
-		}
-	]
+  "_type": "mapbox_map",
+  "_version": 1,
+  "_key": "office-map",
+  "longitude": -71.06776,
+  "latitude": 42.35816,
+  "zoom": 9,
+  "fly_to": true,
+  "fly_to_zoom": 2,
+  "anchor_id": "map",
+  "pins": [
+    {
+      "longitude": -71.06,
+      "latitude": 42.36,
+      "text": "Office",
+      "link": "https://example.com/office"
+    }
+  ]
 }
 ```
 
@@ -323,7 +338,7 @@ To seed a page instead of using the editor, put this object in that page's block
 
 The block fills its parent (`inline-size` and `block-size` are `100%`). In normal page flow the parent has no set height, so the block keeps a 16:9 box and the map canvas fills that box. Give the parent a block size when the map should take a different height.
 
-The site bundle includes the `mapbox-gl` package at v3.36.0. Map tiles and the Standard style still load from Mapbox. The map keeps attribution and turns on cooperative gestures so the page can still scroll. `prefers-reduced-motion: reduce` sets `fadeDuration` to `0`.
+The site bundle includes the `mapbox-gl` package at v3.36.0. Map tiles and the Standard style still load from Mapbox. The map keeps attribution. It does not pan, zoom, or rotate, so the page can scroll across it. While `fly_to` is on, a click on a pin flies the camera to that pin and zooms in by the block's `fly_to_zoom` levels. A click on the map that misses every pin, or the popup close button, flies back to the block's center and original zoom. `prefers-reduced-motion: reduce` skips that flight and sets `fadeDuration` to `0`.
 
 ## Develop
 

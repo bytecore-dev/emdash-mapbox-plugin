@@ -1,0 +1,164 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Mapbox example",
+		"description": "Example EmDash seed for the mapbox_map block. Merge it into a site seed. It is not a full site.",
+		"author": "Douglas McConnachie"
+	},
+	"blockTypes": [
+		{
+			"slug": "mapbox_map",
+			"label": "Map",
+			"description": "A Mapbox map. Remember to set the access token in plugin settings.",
+			"icon": "map-pin",
+			"category": "Mapbox",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "longitude",
+							"label": "Center longitude",
+							"type": "number",
+							"required": true,
+							"defaultValue": 0.0,
+							"validation": { "min": -180, "max": 180 }
+						},
+						{
+							"slug": "latitude",
+							"label": "Center latitude",
+							"type": "number",
+							"required": true,
+							"defaultValue": 51.4779,
+							"validation": { "min": -90, "max": 90 }
+						},
+						{
+							"slug": "zoom",
+							"label": "Zoom level (0 to 22)",
+							"type": "number",
+							"required": true,
+							"defaultValue": 9,
+							"validation": { "min": 0, "max": 22 }
+						},
+						{
+							"slug": "fly_to",
+							"label": "Fly to a pin on click",
+							"type": "boolean",
+							"defaultValue": true
+						},
+						{
+							"slug": "fly_to_zoom",
+							"label": "Fly to zoom level (from 0 to 8)",
+							"type": "integer",
+							"defaultValue": 2,
+							"validation": { "min": 0, "max": 8 }
+						},
+						{
+							"slug": "pins",
+							"label": "Pins (up to 100)",
+							"type": "repeater",
+							"validation": {
+								"maxItems": 100,
+								"subFields": [
+									{
+										"slug": "longitude",
+										"label": "Longitude (east-west, -180 to 180)",
+										"type": "number",
+										"required": true
+									},
+									{
+										"slug": "latitude",
+										"label": "Latitude (north-south, -90 to 90)",
+										"type": "number",
+										"required": true
+									},
+									{ "slug": "text", "label": "Popup text", "type": "text" },
+									{ "slug": "image", "label": "Popup image", "type": "image" },
+									{ "slug": "link", "label": "Popup link", "type": "url" }
+								]
+							}
+						},
+						{
+							"slug": "container_id",
+							"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
+							"type": "string",
+							"validation": { "pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$" }
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#map)",
+							"type": "string",
+							"validation": { "pattern": "^(?:$|[a-z][a-z0-9_-]*)$" }
+						}
+					]
+				}
+			]
+		}
+	],
+	"collections": [
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/{slug}",
+			"supports": ["drafts", "revisions", "preview", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText"
+				},
+				{
+					"slug": "layout",
+					"label": "Layout",
+					"type": "blocks",
+					"validation": {
+						"allowedTypes": ["mapbox_map"],
+						"maxItems": 20
+					}
+				}
+			]
+		}
+	],
+	"content": {
+		"pages": [
+			{
+				"id": "office",
+				"slug": "office",
+				"status": "published",
+				"data": {
+					"title": "Office",
+					"layout": [
+						{
+							"_type": "mapbox_map",
+							"_version": 1,
+							"_key": "office-map",
+							"longitude": -71.06776,
+							"latitude": 42.35816,
+							"zoom": 9,
+							"fly_to": true,
+							"fly_to_zoom": 2,
+							"anchor_id": "map",
+							"pins": [
+								{
+									"longitude": -71.06,
+									"latitude": 42.36,
+									"text": "Office",
+									"link": "https://example.com/office"
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	}
+}
