@@ -1,6 +1,6 @@
 {
 	"name": "mapbox",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@12.26.0",
@@ -10,11 +10,16 @@
 			"import": "./dist/index.mjs",
 			"types": "./dist/index.d.mts"
 		},
-		"./sandbox": "./dist/plugin.mjs"
+		"./sandbox": "./dist/plugin.mjs",
+		"./block": "./src/block/Mapbox.astro",
+		"./map-container": "./src/map-container.ts"
 	},
 	"files": [
 		"dist",
-		"emdash-plugin.jsonc"
+		"emdash-plugin.jsonc",
+		"src/block",
+		"src/browser",
+		"src/map-container.ts"
 	],
 	"scripts": {
 		"validate": "emdash-plugin validate",

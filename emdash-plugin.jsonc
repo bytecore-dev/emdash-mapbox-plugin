@@ -16,5 +16,15 @@
 	// users have consented to the old contract.
 	"capabilities": [],
 	"allowedHosts": [],
-	"storage": {}
+	"storage": {},
+
+	"admin": {
+		"settingsSchema": {
+			"mapboxAccessToken": {
+				"type": "secret",
+				"label": "Mapbox access token",
+				"description": "Public token from account.mapbox.com. It starts with pk. The map reads it in the browser, so use a URL-restricted public token. Secret tokens (sk.) are stored but not sent to the map."
+			}
+		}
+	}
 }

@@ -1,0 +1,73 @@
+---
+/**
+ * Reusable map block. It fills its parent when that parent has a block size.
+ * In normal page flow the parent size is indefinite, so the block uses a 16:9
+ * box from its own width and the map canvas fills that box.
+ */
+interface Props {
+	containerId: string;
+	longitude: number;
+	latitude: number;
+	zoom: number;
+}
+
+const { containerId, longitude, latitude, zoom } = Astro.props;
+---
+
+<div
+	class="mapbox-map"
+	data-mapbox-map
+	data-longitude={longitude}
+	data-latitude={latitude}
+	data-zoom={zoom}
+>
+	<div id={containerId} class="mapbox-map__canvas" role="region" aria-label="Map"></div>
+	<p class="mapbox-map__message">Loading map…</p>
+</div>
+
+<script>
+	import { mountMapboxMaps } from "../browser/mount-maps";
+
+	void mountMapboxMaps();
+</script>
+
+<style>
+	.mapbox-map {
+		position: relative;
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		aspect-ratio: 16 / 9;
+		background: Canvas;
+		color: CanvasText;
+		overscroll-behavior: contain;
+	}
+
+	.mapbox-map__canvas,
+	.mapbox-map__message {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.mapbox-map__canvas {
+		display: block;
+	}
+
+	.mapbox-map__canvas :global(canvas) {
+		display: block;
+	}
+
+	.mapbox-map__message {
+		display: grid;
+		place-items: center;
+		margin: 0;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.mapbox-map__message[hidden] {
+		display: none;
+	}
+</style>

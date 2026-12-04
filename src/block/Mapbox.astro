@@ -1,0 +1,71 @@
+---
+/**
+ * Standalone map. Drop it on any page, or register it as the `mapbox_map`
+ * page block. It fills its parent. The access token comes from plugin settings.
+ */
+import { mapElementId } from "../map-container";
+import MapboxMap from "./MapboxMap.astro";
+
+interface MapboxBlockValue {
+	_key?: string;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	container_id?: string | null;
+	anchor_id?: string | null;
+}
+
+interface Props {
+	/** EmDash page-block value. */
+	value?: MapboxBlockValue;
+	blockKey?: string;
+	index?: number;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	/** Used when this map is not a page block. Block ids still append the block key. */
+	containerId?: string;
+	anchorId?: string;
+}
+
+const { value, blockKey, longitude, latitude, zoom, containerId, anchorId } = Astro.props;
+const longitudeValue = value?.longitude ?? longitude;
+const latitudeValue = value?.latitude ?? latitude;
+const zoomValue = value?.zoom ?? zoom;
+const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
+const container = mapElementId(blockKey || value?._key, value?.container_id ?? containerId);
+const center =
+	typeof longitudeValue === "number" &&
+	typeof latitudeValue === "number" &&
+	typeof zoomValue === "number"
+		? { longitude: longitudeValue, latitude: latitudeValue, zoom: zoomValue }
+		: null;
+---
+
+<section class="mapbox-block" id={anchor || undefined}>
+	{
+		center ? (
+			<MapboxMap
+				containerId={container}
+				longitude={center.longitude}
+				latitude={center.latitude}
+				zoom={center.zoom}
+			/>
+		) : (
+			<p class="mapbox-block__message">This map needs a longitude, latitude, and zoom level.</p>
+		)
+	}
+</section>
+
+<style>
+	.mapbox-block {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.mapbox-block__message {
+		margin: 0;
+		padding: 1rem;
+	}
+</style>
