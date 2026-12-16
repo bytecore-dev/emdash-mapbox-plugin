@@ -1,0 +1,49 @@
+---
+/**
+ * Basic map. Register it as the `mapbox_map` page block.
+ * The access token comes from plugin settings.
+ */
+import { mapElementId, readMapView } from "../map-container";
+import MapboxMap from "./MapboxMap.astro";
+import MapFrame from "./MapFrame.astro";
+
+interface MapValue {
+	_key?: string;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	container_id?: string | null;
+	anchor_id?: string | null;
+}
+
+interface Props {
+	value?: MapValue;
+	blockKey?: string;
+	index?: number;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	containerId?: string;
+	anchorId?: string;
+}
+
+const { value, blockKey, longitude, latitude, zoom, containerId, anchorId } = Astro.props;
+const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
+const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
+const container = mapElementId(blockKey || value?._key, value?.container_id ?? containerId);
+const missing = "This map needs a longitude, latitude, and zoom level.";
+---
+
+<MapFrame anchor={anchor} message={view ? null : missing}>
+	{
+		view && (
+			<MapboxMap
+				containerId={container}
+				longitude={view.longitude}
+				latitude={view.latitude}
+				zoom={view.zoom}
+				regionLabel="Map"
+			/>
+		)
+	}
+</MapFrame>

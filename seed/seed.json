@@ -3,14 +3,78 @@
 	"version": "1",
 	"meta": {
 		"name": "Mapbox example",
-		"description": "Example EmDash seed for the mapbox_map block. Merge it into a site seed. It is not a full site.",
+		"description": "Example EmDash seed for the mapbox blocks. Merge the block types into a site seed. It is not a full site.",
 		"author": "Douglas McConnachie"
 	},
 	"blockTypes": [
 		{
 			"slug": "mapbox_map",
 			"label": "Map",
-			"description": "A Mapbox map. Remember to set the access token in plugin settings.",
+			"description": "A Mapbox map. Set the centre and zoom. Set the access token in the Mapbox plugin settings.",
+			"icon": "map",
+			"category": "Mapbox",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "longitude",
+							"label": "Center longitude",
+							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							},
+							"required": true,
+							"defaultValue": 0.0
+						},
+						{
+							"slug": "latitude",
+							"label": "Center latitude",
+							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							},
+							"required": true,
+							"defaultValue": 51.4779
+						},
+						{
+							"slug": "zoom",
+							"label": "Zoom level (0 to 22)",
+							"type": "number",
+							"validation": {
+								"min": 0,
+								"max": 22
+							},
+							"required": true,
+							"defaultValue": 9
+						},
+						{
+							"slug": "container_id",
+							"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$"
+							}
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#map)",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "mapbox_here",
+			"label": "We are here",
+			"description": "A Mapbox map with one pin at the centre. The label stays on the pin. Set the access token in the Mapbox plugin settings.",
 			"icon": "map-pin",
 			"category": "Mapbox",
 			"currentVersion": 1,
@@ -22,25 +86,123 @@
 							"slug": "longitude",
 							"label": "Center longitude",
 							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							},
 							"required": true,
-							"defaultValue": 0.0,
-							"validation": { "min": -180, "max": 180 }
+							"defaultValue": 0.0
 						},
 						{
 							"slug": "latitude",
 							"label": "Center latitude",
 							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							},
 							"required": true,
-							"defaultValue": 51.4779,
-							"validation": { "min": -90, "max": 90 }
+							"defaultValue": 51.4779
 						},
 						{
 							"slug": "zoom",
 							"label": "Zoom level (0 to 22)",
 							"type": "number",
+							"validation": {
+								"min": 0,
+								"max": 22
+							},
 							"required": true,
-							"defaultValue": 9,
-							"validation": { "min": 0, "max": 22 }
+							"defaultValue": 9
+						},
+						{
+							"slug": "label",
+							"label": "Label",
+							"type": "string",
+							"required": true,
+							"defaultValue": "We are here",
+							"validation": {
+								"maxLength": 80
+							}
+						},
+						{
+							"slug": "text",
+							"label": "Popup text",
+							"type": "text"
+						},
+						{
+							"slug": "image",
+							"label": "Pin image",
+							"type": "image"
+						},
+						{
+							"slug": "link",
+							"label": "Popup link",
+							"type": "url"
+						},
+						{
+							"slug": "container_id",
+							"label": "Container ID (optional). Defaults to here. The block id is appended so two maps on one page stay unique.",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$"
+							}
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#here)",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "mapbox_pins",
+			"label": "Pins",
+			"description": "A Mapbox map with up to 100 labelled pins. A click flies to the pin. Set the access token in the Mapbox plugin settings.",
+			"icon": "map-pin",
+			"category": "Mapbox",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "longitude",
+							"label": "Center longitude",
+							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							},
+							"required": true,
+							"defaultValue": 0.0
+						},
+						{
+							"slug": "latitude",
+							"label": "Center latitude",
+							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							},
+							"required": true,
+							"defaultValue": 51.4779
+						},
+						{
+							"slug": "zoom",
+							"label": "Zoom level (0 to 22)",
+							"type": "number",
+							"validation": {
+								"min": 0,
+								"max": 22
+							},
+							"required": true,
+							"defaultValue": 9
 						},
 						{
 							"slug": "fly_to",
@@ -53,7 +215,10 @@
 							"label": "Fly to zoom level (from 0 to 8)",
 							"type": "integer",
 							"defaultValue": 2,
-							"validation": { "min": 0, "max": 8 }
+							"validation": {
+								"min": 0,
+								"max": 8
+							}
 						},
 						{
 							"slug": "pins",
@@ -74,9 +239,26 @@
 										"type": "number",
 										"required": true
 									},
-									{ "slug": "text", "label": "Popup text", "type": "text" },
-									{ "slug": "image", "label": "Popup image", "type": "image" },
-									{ "slug": "link", "label": "Popup link", "type": "url" }
+									{
+										"slug": "label",
+										"label": "Pin label",
+										"type": "string"
+									},
+									{
+										"slug": "text",
+										"label": "Popup text",
+										"type": "text"
+									},
+									{
+										"slug": "image",
+										"label": "Popup image",
+										"type": "image"
+									},
+									{
+										"slug": "link",
+										"label": "Popup link",
+										"type": "url"
+									}
 								]
 							}
 						},
@@ -84,13 +266,201 @@
 							"slug": "container_id",
 							"label": "Container ID (optional). Defaults to map. The block id is appended so two maps on one page stay unique.",
 							"type": "string",
-							"validation": { "pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$" }
+							"validation": {
+								"pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$"
+							}
 						},
 						{
 							"slug": "anchor_id",
-							"label": "Section ID (lowercase, for links like /#map)",
+							"label": "Section ID (lowercase, for links like /#pins)",
 							"type": "string",
-							"validation": { "pattern": "^(?:$|[a-z][a-z0-9_-]*)$" }
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "mapbox_circle",
+			"label": "Service area",
+			"description": "A Mapbox map with one coloured circle. Set the access token in the Mapbox plugin settings.",
+			"icon": "circle",
+			"category": "Mapbox",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "longitude",
+							"label": "Center longitude",
+							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							},
+							"required": true,
+							"defaultValue": 0.0
+						},
+						{
+							"slug": "latitude",
+							"label": "Center latitude",
+							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							},
+							"required": true,
+							"defaultValue": 51.4779
+						},
+						{
+							"slug": "zoom",
+							"label": "Zoom level (0 to 22)",
+							"type": "number",
+							"validation": {
+								"min": 0,
+								"max": 22
+							},
+							"required": true,
+							"defaultValue": 9
+						},
+						{
+							"slug": "color",
+							"label": "Area colour (hex, such as #0080ff)",
+							"type": "string",
+							"defaultValue": "#0080ff",
+							"validation": {
+								"pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+							}
+						},
+						{
+							"slug": "circle_longitude",
+							"label": "Circle centre longitude (optional). Uses the map centre when empty.",
+							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							}
+						},
+						{
+							"slug": "circle_latitude",
+							"label": "Circle centre latitude (optional). Uses the map centre when empty.",
+							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							}
+						},
+						{
+							"slug": "diameter",
+							"label": "Circle diameter in kilometres (0.01 to 20000)",
+							"type": "number",
+							"required": true,
+							"defaultValue": 2,
+							"validation": {
+								"min": 0.01,
+								"max": 20000
+							}
+						},
+						{
+							"slug": "container_id",
+							"label": "Container ID (optional). Defaults to circle. The block id is appended so two maps on one page stay unique.",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$"
+							}
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#area)",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "mapbox_polygon",
+			"label": "Service area outline",
+			"description": "A Mapbox map with one coloured polygon. Paste GeoJSON for the outline. Set the access token in the Mapbox plugin settings.",
+			"icon": "polygon",
+			"category": "Mapbox",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "longitude",
+							"label": "Center longitude",
+							"type": "number",
+							"validation": {
+								"min": -180,
+								"max": 180
+							},
+							"required": true,
+							"defaultValue": 0.0
+						},
+						{
+							"slug": "latitude",
+							"label": "Center latitude",
+							"type": "number",
+							"validation": {
+								"min": -90,
+								"max": 90
+							},
+							"required": true,
+							"defaultValue": 51.4779
+						},
+						{
+							"slug": "zoom",
+							"label": "Zoom level (0 to 22)",
+							"type": "number",
+							"validation": {
+								"min": 0,
+								"max": 22
+							},
+							"required": true,
+							"defaultValue": 9
+						},
+						{
+							"slug": "color",
+							"label": "Area colour (hex, such as #0080ff)",
+							"type": "string",
+							"defaultValue": "#0080ff",
+							"validation": {
+								"pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+							}
+						},
+						{
+							"slug": "geojson",
+							"label": "GeoJSON polygon. Paste a Polygon, MultiPolygon, Feature, or FeatureCollection.",
+							"type": "text",
+							"required": true,
+							"validation": {
+								"maxLength": 100000
+							}
+						},
+						{
+							"slug": "container_id",
+							"label": "Container ID (optional). Defaults to polygon. The block id is appended so two maps on one page stay unique.",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[A-Za-z][A-Za-z0-9_-]*)$"
+							}
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#outline)",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
 						}
 					]
 				}
@@ -103,7 +473,12 @@
 			"label": "Pages",
 			"labelSingular": "Page",
 			"urlPattern": "/{slug}",
-			"supports": ["drafts", "revisions", "preview", "seo"],
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
 			"fields": [
 				{
 					"slug": "title",
@@ -121,7 +496,13 @@
 					"label": "Layout",
 					"type": "blocks",
 					"validation": {
-						"allowedTypes": ["mapbox_map"],
+						"allowedTypes": [
+							"mapbox_map",
+							"mapbox_here",
+							"mapbox_pins",
+							"mapbox_circle",
+							"mapbox_polygon"
+						],
 						"maxItems": 20
 					}
 				}
@@ -143,18 +524,66 @@
 							"_key": "office-map",
 							"longitude": -71.06776,
 							"latitude": 42.35816,
-							"zoom": 9,
+							"zoom": 11,
+							"anchor_id": "map"
+						},
+						{
+							"_type": "mapbox_here",
+							"_version": 1,
+							"_key": "office-here",
+							"longitude": -71.06776,
+							"latitude": 42.35816,
+							"zoom": 14,
+							"label": "We are here",
+							"anchor_id": "here"
+						},
+						{
+							"_type": "mapbox_pins",
+							"_version": 1,
+							"_key": "office-pins",
+							"longitude": -71.06776,
+							"latitude": 42.35816,
+							"zoom": 12,
 							"fly_to": true,
 							"fly_to_zoom": 2,
-							"anchor_id": "map",
+							"anchor_id": "pins",
 							"pins": [
+								{
+									"longitude": -71.06776,
+									"latitude": 42.35816,
+									"label": "Office",
+									"text": "Front door",
+									"link": "https://example.com/office"
+								},
 								{
 									"longitude": -71.06,
 									"latitude": 42.36,
-									"text": "Office",
-									"link": "https://example.com/office"
+									"label": "Studio",
+									"text": "Second floor"
 								}
 							]
+						},
+						{
+							"_type": "mapbox_circle",
+							"_version": 1,
+							"_key": "office-circle",
+							"longitude": -71.06776,
+							"latitude": 42.35816,
+							"zoom": 13,
+							"color": "#0080ff",
+							"diameter": 2,
+							"anchor_id": "area"
+						},
+						{
+							"_type": "mapbox_polygon",
+							"_version": 1,
+							"_key": "office-polygon",
+							"longitude": -68.137343,
+							"latitude": 45.137451,
+							"zoom": 5,
+							"color": "#0080ff",
+							"geojson": "{\"type\": \"Feature\", \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[[-67.13734, 45.13745], [-66.96466, 44.8097], [-68.03252, 44.3252], [-67.13734, 45.13745]]]}}",
+							"anchor_id": "outline"
 						}
 					]
 				}

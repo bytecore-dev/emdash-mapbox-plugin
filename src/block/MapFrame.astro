@@ -1,0 +1,29 @@
+---
+/**
+ * Shared section for every map block. The message replaces the map when the
+ * centre or zoom is missing.
+ */
+interface Props {
+	anchor?: string;
+	message?: string | null;
+}
+
+const { anchor, message = null } = Astro.props;
+---
+
+<section class="mapbox-block" id={anchor || undefined}>
+	{message ? <p class="mapbox-block__message">{message}</p> : <slot />}
+</section>
+
+<style>
+	.mapbox-block {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.mapbox-block__message {
+		margin: 0;
+		padding: 1rem;
+	}
+</style>

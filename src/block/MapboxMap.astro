@@ -15,10 +15,20 @@ interface Props {
 	flyToZoom?: number;
 	pins?: MapPin[];
 	popup?: PinPopupComponent;
+	regionLabel?: string;
 }
 
-const { containerId, longitude, latitude, zoom, flyTo = true, flyToZoom = 2, pins = [], popup: Popup } =
-	Astro.props;
+const {
+	containerId,
+	longitude,
+	latitude,
+	zoom,
+	flyTo = false,
+	flyToZoom = 2,
+	pins = [],
+	popup: Popup,
+	regionLabel = "Map",
+} = Astro.props;
 ---
 
 <div
@@ -30,14 +40,14 @@ const { containerId, longitude, latitude, zoom, flyTo = true, flyToZoom = 2, pin
 	data-fly-to={flyTo ? "true" : "false"}
 	data-fly-zoom={flyToZoom}
 >
-	<div id={containerId} class="mapbox-map__canvas" role="region" aria-label="Map"></div>
+	<div id={containerId} class="mapbox-map__canvas" role="region" aria-label={regionLabel}></div>
 	<p class="mapbox-map__message">Loading map…</p>
 	{
 		pins.length > 0 && (
 			<ul class="mapbox-map__pins" hidden>
 				{pins.map((pin: MapPin) => {
 					const label = pinLabel(pin);
-					const hasPopup = Boolean(pin.image || pin.text || pin.link);
+					const hasPopup = !pin.permanent && Boolean(pin.image || pin.text || pin.link);
 					const body = (
 						<>
 							{pin.image && (
@@ -60,7 +70,14 @@ const { containerId, longitude, latitude, zoom, flyTo = true, flyToZoom = 2, pin
 							data-longitude={pin.longitude}
 							data-latitude={pin.latitude}
 							data-label={label}
+							data-permanent={pin.permanent ? "true" : undefined}
 						>
+							{pin.permanent && (
+								<div class="mapbox-map__here-marker" data-mapbox-here-marker>
+									<span class="mapbox-map__here-label">{label}</span>
+									<span class="mapbox-map__here-arrow" aria-hidden="true"></span>
+								</div>
+							)}
 							{hasPopup && (
 								<div data-mapbox-pin-content>
 									{Popup ? (
@@ -170,5 +187,87 @@ const { containerId, longitude, latitude, zoom, flyTo = true, flyToZoom = 2, pin
 	:global(.mapbox-map__pin-content p) {
 		margin: 0;
 		white-space: pre-wrap;
+	}
+
+	/*
+	 * The marker node moves onto the map. :global keeps these rules after that move.
+	 * Mapbox sets transform on the marker, so this chip must not set its own transform.
+	 * The label uses a real 1px border. The arrow is in flow and centred, so its tip
+	 * is the bottom centre of the marker. A darker triangle sits behind a smaller
+	 * white one so the arrow has the same stroke. The arrow overlaps the border
+	 * and the white triangle covers that border, so the two pieces meet.
+	 */
+	:global(.mapbox-map__here-marker) {
+		z-index: 1;
+		display: grid;
+		justify-items: center;
+		pointer-events: none;
+	}
+
+	:global(.mapbox-map__here-label) {
+		box-sizing: border-box;
+		min-inline-size: 3.5rem;
+		max-inline-size: 12rem;
+		padding: 0.25rem 0.65rem;
+		border: 1px solid #1c1c1c;
+		border-radius: 0.5rem;
+		background-color: #fff;
+		color: #1c1c1c;
+		font-family: system-ui, sans-serif;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.3;
+		text-align: center;
+		overflow-wrap: break-word;
+	}
+
+	:global(.mapbox-map__here-arrow) {
+		display: grid;
+		inline-size: 18px;
+		block-size: 10px;
+		margin-block-start: -1px;
+	}
+
+	/* Points down in screen space. Physical borders keep the tip under the label on a map. */
+	:global(.mapbox-map__here-arrow::before),
+	:global(.mapbox-map__here-arrow::after) {
+		content: "";
+		grid-area: 1 / 1;
+		justify-self: center;
+		align-self: start;
+		inline-size: 0;
+		block-size: 0;
+	}
+
+	:global(.mapbox-map__here-arrow::before) {
+		border-right: 9px solid transparent;
+		border-left: 9px solid transparent;
+		border-top: 10px solid #1c1c1c;
+	}
+
+	:global(.mapbox-map__here-arrow::after) {
+		margin-block-start: -1px;
+		border-right: 8px solid transparent;
+		border-left: 8px solid transparent;
+		border-top: 10px solid #fff;
+	}
+
+	@media (forced-colors: active) {
+		:global(.mapbox-map__here-label) {
+			border: 1px solid CanvasText;
+			background-color: Canvas;
+			color: CanvasText;
+		}
+
+		:global(.mapbox-map__here-arrow::before),
+		:global(.mapbox-map__here-arrow::after) {
+			content: none;
+			border: 0;
+		}
+
+		:global(.mapbox-map__here-arrow) {
+			background-color: CanvasText;
+			clip-path: polygon(50% 100%, 0 0, 100% 0);
+		}
 	}
 </style>

@@ -163,9 +163,22 @@ function addPins(map: MapboxMap, root: HTMLElement, flight: PinFlight | null): v
 			continue;
 		}
 
+		const label = pin.dataset.label?.trim() || "Map pin";
+		const hereMarker = pin.querySelector<HTMLElement>("[data-mapbox-here-marker]");
+		if (pin.dataset.permanent === "true" && hereMarker) {
+			// The arrow is centred under the label, so the bottom centre is the place.
+			const marker = new Marker({ element: hereMarker, anchor: "bottom" }).setLngLat([
+				longitude,
+				latitude,
+			]);
+			hereMarker.removeAttribute("aria-label");
+			hereMarker.removeAttribute("role");
+			marker.addTo(map);
+			continue;
+		}
+
 		const marker = new Marker().setLngLat([longitude, latitude]);
 		const element = marker.getElement();
-		const label = pin.dataset.label?.trim() || "Map pin";
 		element.setAttribute("aria-label", label);
 
 		const content = pin.querySelector<HTMLElement>("[data-mapbox-pin-content]");

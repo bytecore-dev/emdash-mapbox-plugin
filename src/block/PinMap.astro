@@ -1,14 +1,15 @@
 ---
 /**
- * Standalone map. Drop it on any page, or register it as the `mapbox_map`
- * page block. It fills its parent. The access token comes from plugin settings.
+ * Up to 100 labelled pins, with an optional flight to the pin that was clicked.
+ * Register it as the `mapbox_pins` page block.
  */
 import { readFlyEnabled, readFlyZoom } from "../browser/fly-to";
-import { mapElementId } from "../map-container";
+import { mapElementId, readMapView } from "../map-container";
 import { readPins, type MapPin, type PinPopupComponent } from "../pins";
 import MapboxMap from "./MapboxMap.astro";
+import MapFrame from "./MapFrame.astro";
 
-interface MapboxBlockValue {
+interface PinMapValue {
 	_key?: string;
 	longitude?: number;
 	latitude?: number;
@@ -21,14 +22,12 @@ interface MapboxBlockValue {
 }
 
 interface Props {
-	/** EmDash page-block value. */
-	value?: MapboxBlockValue;
+	value?: PinMapValue;
 	blockKey?: string;
 	index?: number;
 	longitude?: number;
 	latitude?: number;
 	zoom?: number;
-	/** Used when this map is not a page block. Block ids still append the block key. */
 	containerId?: string;
 	anchorId?: string;
 	/**
@@ -49,50 +48,29 @@ interface Props {
 
 const { value, blockKey, longitude, latitude, zoom, containerId, anchorId, pins, popup, flyTo, flyToZoom } =
 	Astro.props;
-const longitudeValue = value?.longitude ?? longitude;
-const latitudeValue = value?.latitude ?? latitude;
-const zoomValue = value?.zoom ?? zoom;
+const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
 const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
 const container = mapElementId(blockKey || value?._key, value?.container_id ?? containerId);
-const center =
-	typeof longitudeValue === "number" &&
-	typeof latitudeValue === "number" &&
-	typeof zoomValue === "number"
-		? { longitude: longitudeValue, latitude: latitudeValue, zoom: zoomValue }
-		: null;
 const mapPins = readPins(value?.pins ?? pins);
 const flyToEnabled = readFlyEnabled(value?.fly_to, flyTo ?? true);
 const flyToZoomValue = readFlyZoom(value?.fly_to_zoom ?? flyToZoom);
+const missing = "This map needs a longitude, latitude, and zoom level.";
 ---
 
-<section class="mapbox-block" id={anchor || undefined}>
+<MapFrame anchor={anchor} message={view ? null : missing}>
 	{
-		center ? (
+		view && (
 			<MapboxMap
 				containerId={container}
-				longitude={center.longitude}
-				latitude={center.latitude}
-				zoom={center.zoom}
+				longitude={view.longitude}
+				latitude={view.latitude}
+				zoom={view.zoom}
 				flyTo={flyToEnabled}
 				flyToZoom={flyToZoomValue}
 				pins={mapPins}
 				popup={popup}
+				regionLabel="Map with pins"
 			/>
-		) : (
-			<p class="mapbox-block__message">This map needs a longitude, latitude, and zoom level.</p>
 		)
 	}
-</section>
-
-<style>
-	.mapbox-block {
-		display: block;
-		inline-size: 100%;
-		block-size: 100%;
-	}
-
-	.mapbox-block__message {
-		margin: 0;
-		padding: 1rem;
-	}
-</style>
+</MapFrame>

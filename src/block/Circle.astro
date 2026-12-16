@@ -1,0 +1,87 @@
+---
+/**
+ * One coloured circle. Register it as the `mapbox_circle` page block.
+ * The access token comes from plugin settings.
+ */
+import { readArea } from "../area";
+import { mapElementId, readMapView } from "../map-container";
+import MapboxAreaMap from "./MapboxAreaMap.astro";
+import MapFrame from "./MapFrame.astro";
+
+interface CircleValue {
+	_key?: string;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	color?: string | null;
+	circle_longitude?: number | string | null;
+	circle_latitude?: number | string | null;
+	diameter?: number | string | null;
+	container_id?: string | null;
+	anchor_id?: string | null;
+}
+
+interface Props {
+	value?: CircleValue;
+	blockKey?: string;
+	index?: number;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	color?: string;
+	circleLongitude?: number;
+	circleLatitude?: number;
+	/** Diameter in kilometres. */
+	diameter?: number;
+	containerId?: string;
+	anchorId?: string;
+}
+
+const {
+	value,
+	blockKey,
+	longitude,
+	latitude,
+	zoom,
+	color,
+	circleLongitude,
+	circleLatitude,
+	diameter,
+	containerId,
+	anchorId,
+} = Astro.props;
+const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
+const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
+const requested = (value?.container_id ?? containerId ?? "").trim();
+const container = mapElementId(blockKey || value?._key, requested || "circle");
+const area = view
+	? readArea({
+			kind: "circle",
+			color: value?.color ?? color,
+			longitude: view.longitude,
+			latitude: view.latitude,
+			circleLongitude: value?.circle_longitude ?? circleLongitude,
+			circleLatitude: value?.circle_latitude ?? circleLatitude,
+			diameterKm: value?.diameter ?? diameter,
+		})
+	: null;
+const areaJson = area?.data ? JSON.stringify(area.data).replaceAll("<", "\\u003c") : "";
+const missing = "This map needs a longitude, latitude, and zoom level.";
+---
+
+<MapFrame anchor={anchor} message={view && area ? null : missing}>
+	{
+		view && area && (
+			<MapboxAreaMap
+				containerId={container}
+				longitude={view.longitude}
+				latitude={view.latitude}
+				zoom={view.zoom}
+				color={area.color}
+				areaJson={areaJson}
+				message={area.message}
+				regionLabel="Map with a circular service area"
+			/>
+		)
+	}
+</MapFrame>

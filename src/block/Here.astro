@@ -1,0 +1,84 @@
+---
+/**
+ * One pin at the map centre. Register it as the `mapbox_here` page block.
+ * The access token comes from plugin settings.
+ */
+import { mapElementId, readMapView } from "../map-container";
+import { readHerePin, type PinPopupComponent } from "../pins";
+import MapboxMap from "./MapboxMap.astro";
+import MapFrame from "./MapFrame.astro";
+
+interface HereValue {
+	_key?: string;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	label?: string | null;
+	text?: string | null;
+	image?: unknown;
+	link?: string | null;
+	container_id?: string | null;
+	anchor_id?: string | null;
+}
+
+interface Props {
+	value?: HereValue;
+	blockKey?: string;
+	index?: number;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	label?: string;
+	text?: string;
+	image?: unknown;
+	link?: string;
+	containerId?: string;
+	anchorId?: string;
+	/** Renders the popup body. The plugin uses an image and a paragraph when this is omitted. */
+	popup?: PinPopupComponent;
+}
+
+const {
+	value,
+	blockKey,
+	longitude,
+	latitude,
+	zoom,
+	label,
+	text,
+	link,
+	containerId,
+	anchorId,
+	popup,
+} = Astro.props;
+const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
+const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
+const requested = (value?.container_id ?? containerId ?? "").trim();
+const container = mapElementId(blockKey || value?._key, requested || "here");
+const pin = view
+	? readHerePin({
+			longitude: view.longitude,
+			latitude: view.latitude,
+			label: value?.label ?? label,
+			text: value?.text ?? text,
+			link: value?.link ?? link,
+		})
+	: null;
+const missing = "This map needs a longitude, latitude, and zoom level.";
+---
+
+<MapFrame anchor={anchor} message={view && pin ? null : missing}>
+	{
+		view && pin && (
+			<MapboxMap
+				containerId={container}
+				longitude={view.longitude}
+				latitude={view.latitude}
+				zoom={view.zoom}
+				pins={[pin]}
+				popup={popup}
+				regionLabel="Map showing where we are"
+			/>
+		)
+	}
+</MapFrame>

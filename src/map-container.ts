@@ -38,3 +38,16 @@ export function mapElementId(blockKey?: string | null, requested?: string | null
 	const trimmed = requested?.trim() ?? "";
 	return ID_BASE.test(trimmed) ? trimmed : "map";
 }
+
+export interface MapView {
+	longitude: number;
+	latitude: number;
+	zoom: number;
+}
+
+/** Centre and zoom from a block value or standalone props. */
+export function readMapView(longitude: unknown, latitude: unknown, zoom: unknown): MapView | null {
+	if (typeof longitude !== "number" || typeof latitude !== "number" || typeof zoom !== "number") return null;
+	if (!Number.isFinite(longitude) || !Number.isFinite(latitude) || !Number.isFinite(zoom)) return null;
+	return { longitude, latitude, zoom };
+}

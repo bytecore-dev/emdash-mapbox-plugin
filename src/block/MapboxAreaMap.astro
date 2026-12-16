@@ -1,0 +1,87 @@
+---
+/**
+ * Area map canvas. It fills its parent. In normal page flow the parent size is
+ * indefinite, so the block uses a 16:9 box and the canvas fills that box.
+ */
+interface Props {
+	containerId: string;
+	longitude: number;
+	latitude: number;
+	zoom: number;
+	color: string;
+	areaJson: string;
+	message: string | null;
+	regionLabel?: string;
+}
+
+const {
+	containerId,
+	longitude,
+	latitude,
+	zoom,
+	color,
+	areaJson,
+	message,
+	regionLabel = "Map with a marked area",
+} = Astro.props;
+---
+
+<div
+	class="mapbox-area"
+	data-mapbox-area
+	data-longitude={longitude}
+	data-latitude={latitude}
+	data-zoom={zoom}
+	data-color={color}
+>
+	<div id={containerId} class="mapbox-area__canvas" role="region" aria-label={regionLabel}></div>
+	<p class="mapbox-area__message">{message ?? "Loading map…"}</p>
+	{areaJson && <script is:inline type="application/geo+json" set:html={areaJson} />}
+</div>
+
+<script>
+	import { mountMapboxAreas } from "../browser/mount-areas";
+
+	void mountMapboxAreas();
+</script>
+
+<style>
+	.mapbox-area {
+		position: relative;
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		aspect-ratio: 16 / 9;
+		background: Canvas;
+		color: CanvasText;
+		overscroll-behavior: contain;
+	}
+
+	.mapbox-area__canvas,
+	.mapbox-area__message {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+
+	.mapbox-area__canvas {
+		display: block;
+	}
+
+	.mapbox-area__canvas :global(canvas) {
+		display: block;
+	}
+
+	.mapbox-area__message {
+		display: grid;
+		place-items: center;
+		margin: 0;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.mapbox-area__message[hidden] {
+		display: none;
+	}
+</style>

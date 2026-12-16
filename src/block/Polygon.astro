@@ -1,0 +1,68 @@
+---
+/**
+ * One coloured polygon from pasted GeoJSON. Register it as the `mapbox_polygon` page block.
+ * The access token comes from plugin settings.
+ */
+import { readArea } from "../area";
+import { mapElementId, readMapView } from "../map-container";
+import MapboxAreaMap from "./MapboxAreaMap.astro";
+import MapFrame from "./MapFrame.astro";
+
+interface PolygonValue {
+	_key?: string;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	color?: string | null;
+	geojson?: string | null;
+	container_id?: string | null;
+	anchor_id?: string | null;
+}
+
+interface Props {
+	value?: PolygonValue;
+	blockKey?: string;
+	index?: number;
+	longitude?: number;
+	latitude?: number;
+	zoom?: number;
+	color?: string;
+	geojson?: string;
+	containerId?: string;
+	anchorId?: string;
+}
+
+const { value, blockKey, longitude, latitude, zoom, color, geojson, containerId, anchorId } = Astro.props;
+const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
+const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
+const requested = (value?.container_id ?? containerId ?? "").trim();
+const container = mapElementId(blockKey || value?._key, requested || "polygon");
+const area = view
+	? readArea({
+			kind: "geojson",
+			color: value?.color ?? color,
+			longitude: view.longitude,
+			latitude: view.latitude,
+			geojson: value?.geojson ?? geojson,
+		})
+	: null;
+const areaJson = area?.data ? JSON.stringify(area.data).replaceAll("<", "\\u003c") : "";
+const missing = "This map needs a longitude, latitude, and zoom level.";
+---
+
+<MapFrame anchor={anchor} message={view && area ? null : missing}>
+	{
+		view && area && (
+			<MapboxAreaMap
+				containerId={container}
+				longitude={view.longitude}
+				latitude={view.latitude}
+				zoom={view.zoom}
+				color={area.color}
+				areaJson={areaJson}
+				message={area.message}
+				regionLabel="Map with a polygon service area"
+			/>
+		)
+	}
+</MapFrame>

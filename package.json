@@ -11,7 +11,11 @@
 			"types": "./dist/index.d.mts"
 		},
 		"./sandbox": "./dist/plugin.mjs",
-		"./block": "./src/block/Mapbox.astro",
+		"./map": "./src/block/Map.astro",
+		"./here": "./src/block/Here.astro",
+		"./pin-map": "./src/block/PinMap.astro",
+		"./circle": "./src/block/Circle.astro",
+		"./polygon": "./src/block/Polygon.astro",
 		"./map-container": "./src/map-container.ts",
 		"./pins": "./src/pins.ts"
 	},
@@ -20,6 +24,7 @@
 		"emdash-plugin.jsonc",
 		"src/block",
 		"src/browser",
+		"src/area.ts",
 		"src/map-container.ts",
 		"src/pins.ts",
 		"seed"

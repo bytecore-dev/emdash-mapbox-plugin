@@ -14,6 +14,10 @@ export interface MapPinImage {
 export interface MapPin {
 	longitude: number;
 	latitude: number;
+	/** Short name for the marker. Popup text is used when this is empty. */
+	label?: string;
+	/** Draw the label on the marker. It stays visible and has no close control. */
+	permanent?: boolean;
 	text?: string;
 	image?: MapPinImage;
 	/** http(s) URL or same-site path. A click on the popup body follows it. */
@@ -54,6 +58,12 @@ function safeUrl(value: string): string | null {
 		return null;
 	}
 	return null;
+}
+
+/** An image for a custom marker. http(s) or a same-site path. */
+export function readMarkerSrc(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	return safeUrl(value) ?? undefined;
 }
 
 function storageKeyUrl(key: string): string | null {
@@ -97,12 +107,14 @@ export function readPins(value: unknown): MapPin[] {
 		if (pins.length >= MAX_PINS) break;
 		if (!isRecord(entry)) continue;
 		if (!inRange(entry.longitude, -180, 180) || !inRange(entry.latitude, -90, 90)) continue;
+		const label = typeof entry.label === "string" ? entry.label.trim() : "";
 		const text = typeof entry.text === "string" ? entry.text.trim() : "";
 		const image = readImage(entry.image);
 		const link = readLink(entry.link);
 		pins.push({
 			longitude: entry.longitude,
 			latitude: entry.latitude,
+			...(label ? { label } : {}),
 			...(text ? { text } : {}),
 			...(image ? { image } : {}),
 			...(link ? { link } : {}),
@@ -113,9 +125,39 @@ export function readPins(value: unknown): MapPin[] {
 
 /** Short accessible name for a pin button. */
 export function pinLabel(pin: MapPin): string {
+	const label = pin.label?.replace(/\s+/g, " ").trim();
+	if (label) return clipLabel(label);
 	const text = pin.text?.replace(/\s+/g, " ").trim();
-	if (text) return text.length > 80 ? `${text.slice(0, 79)}…` : text;
+	if (text) return clipLabel(text);
 	const alt = pin.image?.alt.trim();
-	if (alt) return alt.length > 80 ? `${alt.slice(0, 79)}…` : alt;
+	if (alt) return clipLabel(alt);
 	return "Map pin";
+}
+
+export interface HerePinInput {
+	longitude: number;
+	latitude: number;
+	label?: unknown;
+	text?: unknown;
+	image?: unknown;
+	link?: unknown;
+}
+
+/**
+ * One pin placed on the map centre. The label stays on the marker.
+ * An empty label becomes "We are here".
+ * Popup text, link, and image are ignored.
+ */
+export function readHerePin(input: HerePinInput): MapPin {
+	const label = typeof input.label === "string" && input.label.trim() !== "" ? input.label.trim() : "We are here";
+	return {
+		longitude: input.longitude,
+		latitude: input.latitude,
+		label,
+		permanent: true,
+	};
+}
+
+function clipLabel(value: string): string {
+	return value.length > 80 ? `${value.slice(0, 79)}…` : value;
 }
