@@ -2,22 +2,22 @@
 
 A sandboxed [EmDash](https://emdashcms.com) plugin that shows a [Mapbox GL JS](https://docs.mapbox.com/mapbox-gl-js/example/simple-map/) map on a page.
 
+The source repository is [bytecore-dev/emdash-mapbox-plugin](https://github.com/bytecore-dev/emdash-mapbox-plugin).
+
 The plugin owns the access token, the public config route, and the map component. The site owns the page-block schema and renders the component. Sandboxed plugins cannot register a page block themselves, so every site repeats the site steps below. The file paths match the [starter template](https://github.com/emdash-cms/emdash/tree/main/templates/starter).
 
 ## Use on a site
 
-Build the plugin once so `dist/` exists, then install it from the site:
+Install the package from npm. The npm name is `@bytecore-dev/emdash-mapbox`.
 
 ```sh
-# in the mapbox plugin directory
-pnpm install
-pnpm run build
-
 # in the site directory
-pnpm add file:../mapbox
+npm install @bytecore-dev/emdash-mapbox
 ```
 
-The package name is `mapbox`. A published install uses the same name once this package is no longer private.
+pnpm and yarn use the same name: `pnpm add @bytecore-dev/emdash-mapbox`.
+
+The EmDash plugin slug stays `mapbox`. Plugin settings and `GET /_emdash/api/plugins/mapbox/mapConfig` keep that slug. Imports use the npm name, for example `@bytecore-dev/emdash-mapbox/map`.
 
 ### 1. Register the plugin
 
@@ -25,7 +25,7 @@ In `astro.config.mjs`, import the package and pass it to EmDash. On Node, the pl
 
 ```js
 import emdash from "emdash/astro";
-import mapbox from "mapbox";
+import mapbox from "@bytecore-dev/emdash-mapbox";
 
 export default defineConfig({
   integrations: [
@@ -46,23 +46,23 @@ The site needs `EMDASH_ENCRYPTION_KEY` in its environment. The access token is s
 The plugin ships five blocks. Each one is a single component file, and each one does one job. The block definitions live in `seed/seed.json` in this package. That file is an example seed, not a full site. Copy it onto the site under its own name and apply it from the site directory:
 
 ```sh
-cp ../mapbox/seed/seed.json seed/mapbox.json
+cp node_modules/@bytecore-dev/emdash-mapbox/seed/seed.json seed/mapbox.json
 pnpm exec emdash seed seed/mapbox.json --database ./data.db --no-content --on-conflict update
 ```
 
-Use the path where this package is installed. A `file:../mapbox` install matches `../mapbox/seed/seed.json`. Leave the site's own `seed/seed.json` in place. `package.json` `"emdash.seed"` should keep pointing at the site seed.
+Leave the site's own `seed/seed.json` in place. `package.json` `"emdash.seed"` should keep pointing at the site seed.
 
 `--no-content` skips the sample office page in the plugin seed. The seed command includes sample pages when that flag is absent. `--on-conflict update` writes the five block types when the stored version is compatible. It also writes the `pages` fields declared in that file: `title`, `content`, and a `layout` blocks field. Fields the file does not mention stay as they are. The `layout` field in the plugin seed allows only these five slugs. When the site's `layout` field already allows other block types, add these five slugs to that list in the site seed and apply the site seed. Applying `seed/mapbox.json` would replace that list with the five map slugs.
 
 A site that already saved the earlier combined map block has to keep that saved version. Add a new version for the plain map, and move pages that already have pins onto `mapbox_pins`. The circle and polygon blocks replace the earlier combined area block.
 
-| Block | Slug | Import | What the editor sets |
-| --- | --- | --- | --- |
-| Map | `mapbox_map` | `mapbox/map` | Centre and zoom |
-| We are here | `mapbox_here` | `mapbox/here` | Centre, zoom, and one pin at that centre |
-| Pins | `mapbox_pins` | `mapbox/pin-map` | Centre, zoom, up to 100 pins, and fly-to |
-| Service area | `mapbox_circle` | `mapbox/circle` | Centre, zoom, a hex colour, and a diameter |
-| Service area outline | `mapbox_polygon` | `mapbox/polygon` | Centre, zoom, a hex colour, and polygon GeoJSON |
+| Block                | Slug             | Import                                | What the editor sets                            |
+| -------------------- | ---------------- | ------------------------------------- | ----------------------------------------------- |
+| Map                  | `mapbox_map`     | `@bytecore-dev/emdash-mapbox/map`     | Centre and zoom                                 |
+| We are here          | `mapbox_here`    | `@bytecore-dev/emdash-mapbox/here`    | Centre, zoom, and one pin at that centre        |
+| Pins                 | `mapbox_pins`    | `@bytecore-dev/emdash-mapbox/pin-map` | Centre, zoom, up to 100 pins, and fly-to        |
+| Service area         | `mapbox_circle`  | `@bytecore-dev/emdash-mapbox/circle`  | Centre, zoom, a hex colour, and a diameter      |
+| Service area outline | `mapbox_polygon` | `@bytecore-dev/emdash-mapbox/polygon` | Centre, zoom, a hex colour, and polygon GeoJSON |
 
 Every block also has an optional container id and a section id. The canvas id is `{container id or the block default}-{block key}`, so two maps on one page stay distinct. The defaults are `map`, `here`, `map`, `circle`, and `polygon`. `anchor_id` is the section id used by links such as `/contact#pins`.
 
@@ -74,7 +74,13 @@ Allow all five slugs on the blocks field that should offer them. The starter tem
   "label": "Layout",
   "type": "blocks",
   "validation": {
-    "allowedTypes": ["mapbox_map", "mapbox_here", "mapbox_pins", "mapbox_circle", "mapbox_polygon"],
+    "allowedTypes": [
+      "mapbox_map",
+      "mapbox_here",
+      "mapbox_pins",
+      "mapbox_circle",
+      "mapbox_polygon"
+    ],
     "maxItems": 20
   }
 }
@@ -94,11 +100,11 @@ Register one component for each slug. The starter template renders a page in `sr
 ---
 import { Blocks, defineBlockComponents, PortableText } from "emdash/ui";
 import type { PageLayoutBlock } from "../../emdash-env";
-import Map from "mapbox/map";
-import Here from "mapbox/here";
-import PinMap from "mapbox/pin-map";
-import Circle from "mapbox/circle";
-import Polygon from "mapbox/polygon";
+import Map from "@bytecore-dev/emdash-mapbox/map";
+import Here from "@bytecore-dev/emdash-mapbox/here";
+import PinMap from "@bytecore-dev/emdash-mapbox/pin-map";
+import Circle from "@bytecore-dev/emdash-mapbox/circle";
+import Polygon from "@bytecore-dev/emdash-mapbox/polygon";
 
 const components = defineBlockComponents<PageLayoutBlock>({
 	mapbox_map: Map,
@@ -118,15 +124,15 @@ const components = defineBlockComponents<PageLayoutBlock>({
 
 `defineBlockComponents` needs one component for every `_type` that field allows. Add these entries to the map you already pass to `<Blocks>` when the page already has other block types. Use the generated union for that field in place of `PageLayoutBlock`.
 
-**Map** (`mapbox/map`) shows the centre and zoom. It has no pins and the camera stays still.
+**Map** (`@bytecore-dev/emdash-mapbox/map`) shows the centre and zoom. It has no pins and the camera stays still.
 
-**We are here** (`mapbox/here`) draws one pin on that centre. The pin is the label, with an arrow under it pointing down at the location. The label and the arrow share one stroke. It has no close button. The words default to `We are here`. Change the label to change those words. The camera stays still. Popup text and a link belong on the Pins block.
+**We are here** (`@bytecore-dev/emdash-mapbox/here`) draws one pin on that centre. The pin is the label, with an arrow under it pointing down at the location. The label and the arrow share one stroke. It has no close button. The words default to `We are here`. Change the label to change those words. The camera stays still. Popup text and a link belong on the Pins block.
 
-**Pins** (`mapbox/pin-map`) accepts up to 100 pins. A pin needs a longitude and latitude. A pin label, popup text, a popup image, and a popup link are optional. The marker name is the pin label, otherwise the popup text, otherwise the image alt, otherwise "Map pin". `fly_to` defaults to on. A click on a pin then flies the camera to that pin and zooms in by `fly_to_zoom` levels (2 unless the editor sets another whole number from 0 to 8). Enter or Space does the same flight. A click on the map that misses every pin, or the popup close button, closes an open popup and flies back to the block's centre and original zoom. Escape dismisses the popup and leaves the camera where it is. Turn `fly_to` off and clicks only open and close the popup. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with no popup content stays a marker, and a click still flies to it while `fly_to` is on.
+**Pins** (`@bytecore-dev/emdash-mapbox/pin-map`) accepts up to 100 pins. A pin needs a longitude and latitude. A pin label, popup text, a popup image, and a popup link are optional. The marker name is the pin label, otherwise the popup text, otherwise the image alt, otherwise "Map pin". `fly_to` defaults to on. A click on a pin then flies the camera to that pin and zooms in by `fly_to_zoom` levels (2 unless the editor sets another whole number from 0 to 8). Enter or Space does the same flight. A click on the map that misses every pin, or the popup close button, closes an open popup and flies back to the block's centre and original zoom. Escape dismisses the popup and leaves the camera where it is. Turn `fly_to` off and clicks only open and close the popup. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with no popup content stays a marker, and a click still flies to it while `fly_to` is on.
 
-**Service area** (`mapbox/circle`) fills a circle. The colour is `#RGB` or `#RRGGBB`, and the default is `#0080ff`. The same colour fills the area at half opacity and draws a 2px outline. The diameter is in kilometres, from `0.01` to `20000`, and defaults to `2`. Leave the circle centre empty to use the map centre, or set both a longitude and a latitude. The circle is drawn as a polygon, so the diameter stays the same size on the ground as the zoom changes.
+**Service area** (`@bytecore-dev/emdash-mapbox/circle`) fills a circle. The colour is `#RGB` or `#RRGGBB`, and the default is `#0080ff`. The same colour fills the area at half opacity and draws a 2px outline. The diameter is in kilometres, from `0.01` to `20000`, and defaults to `2`. Leave the circle centre empty to use the map centre, or set both a longitude and a latitude. The circle is drawn as a polygon, so the diameter stays the same size on the ground as the zoom changes.
 
-**Service area outline** (`mapbox/polygon`) uses the same colour on pasted GeoJSON. Paste the `data` object from [Add a polygon to a map using a GeoJSON source](https://docs.mapbox.com/mapbox-gl-js/example/geojson-polygon/). Paste the GeoJSON only, not the HTML page. A `Polygon`, `MultiPolygon`, `Feature`, or `FeatureCollection` is accepted. Points and lines are left out. This is a short version of that example:
+**Service area outline** (`@bytecore-dev/emdash-mapbox/polygon`) uses the same colour on pasted GeoJSON. Paste the `data` object from [Add a polygon to a map using a GeoJSON source](https://docs.mapbox.com/mapbox-gl-js/example/geojson-polygon/). Paste the GeoJSON only, not the HTML page. A `Polygon`, `MultiPolygon`, `Feature`, or `FeatureCollection` is accepted. Points and lines are left out. This is a short version of that example:
 
 ```json
 {
@@ -158,11 +164,11 @@ The Pins block can render the popup body with an Astro component. The We are her
 | `link`  | The popup link, when the editor entered a safe one. Wrap the body in one `<a href={link}>` so a click on the content follows it. The default body does this. |
 | `label` | A short name for the pin: the pin label, otherwise the text, otherwise the image alt, otherwise "Map pin".                                                   |
 
-`MapPinImage` comes from `mapbox/pins`. Put the component's layout and `<style>` in the site, for example `src/components/PinPopup.astro`. The rules in that `<style>` stay attached to these elements after Mapbox moves them into the popup. Leave the component server-rendered, with no `client:` directive. The arrow, close button, and padding are Mapbox's frame. That frame has the class `mapbox-map-popup`, so site CSS can target `.mapbox-map-popup` when the frame itself should change. Omit `popup` and the plugin renders an image and a paragraph, wrapped in the link when the pin has one.
+`MapPinImage` comes from `@bytecore-dev/emdash-mapbox/pins`. Put the component's layout and `<style>` in the site, for example `src/components/PinPopup.astro`. The rules in that `<style>` stay attached to these elements after Mapbox moves them into the popup. Leave the component server-rendered, with no `client:` directive. The arrow, close button, and padding are Mapbox's frame. That frame has the class `mapbox-map-popup`, so site CSS can target `.mapbox-map-popup` when the frame itself should change. Omit `popup` and the plugin renders an image and a paragraph, wrapped in the link when the pin has one.
 
 ```astro
 ---
-import type { MapPinImage } from "mapbox/pins";
+import type { MapPinImage } from "@bytecore-dev/emdash-mapbox/pins";
 
 interface Props {
 	text?: string;
@@ -216,7 +222,7 @@ const figure = (
 ```astro
 ---
 import type { BlockComponentProps } from "emdash/ui";
-import Here from "mapbox/here";
+import Here from "@bytecore-dev/emdash-mapbox/here";
 import type { PageLayoutBlock } from "../../emdash-env";
 
 type Props = BlockComponentProps<Extract<PageLayoutBlock, { _type: "mapbox_here" }>>;
@@ -230,7 +236,7 @@ type Props = BlockComponentProps<Extract<PageLayoutBlock, { _type: "mapbox_here"
 ```astro
 ---
 import type { BlockComponentProps } from "emdash/ui";
-import PinMap from "mapbox/pin-map";
+import PinMap from "@bytecore-dev/emdash-mapbox/pin-map";
 import type { PageLayoutBlock } from "../../emdash-env";
 import PinPopup from "./PinPopup.astro";
 
@@ -288,73 +294,34 @@ The site bundle includes the `mapbox-gl` package at v3.36.0. Map tiles and the S
 
 ## Redeploy
 
-Use this when a site already runs the plugin and you are shipping a new build.
-
-Build the plugin so `dist/` matches the source:
-
-```sh
-# in the mapbox plugin directory
-pnpm install
-pnpm run build
-```
-
-Refresh the site package, then stop the dev server and start it again. A `file:` install can keep serving the previous build until both steps are done:
+Use this on a site that already runs the plugin, after a new version is on npm.
 
 ```sh
 # in the site directory
-pnpm add file:../mapbox
+npm install @bytecore-dev/emdash-mapbox@latest
 ```
 
-A site that installed a published package refreshes it with `pnpm update mapbox`, then deploys that site.
+pnpm: `pnpm update @bytecore-dev/emdash-mapbox`. Stop the dev server and start it again.
 
-Copy the plugin seed onto the site again and apply it. Repeat the commands from [Add the block types](#2-add-the-block-types):
+Copy the plugin seed onto the site again and apply it when the block definitions changed. Repeat the commands from [Add the block types](#2-add-the-block-types):
 
 ```sh
-cp ../mapbox/seed/seed.json seed/mapbox.json
+cp node_modules/@bytecore-dev/emdash-mapbox/seed/seed.json seed/mapbox.json
 pnpm exec emdash seed seed/mapbox.json --database ./data.db --no-content --on-conflict update
 ```
 
 `emdash seed` updates the local SQLite database. `./data.db` is the default. Deploying the site does not apply this seed to a database that has already finished setup. Change a live database from the admin, or follow [Evolving a deployed site's schema](https://docs.emdashcms.com/deployment/schema-evolution/).
 
-The map components stay in this package. Register `mapbox/map`, `mapbox/here`, `mapbox/pin-map`, `mapbox/circle`, and `mapbox/polygon` in the page, as in [Render the blocks](#3-render-the-blocks). No block template directory has to be copied for the maps to render.
+The map components stay in this package. Register `@bytecore-dev/emdash-mapbox/map`, `@bytecore-dev/emdash-mapbox/here`, `@bytecore-dev/emdash-mapbox/pin-map`, `@bytecore-dev/emdash-mapbox/circle`, and `@bytecore-dev/emdash-mapbox/polygon` in the page, as in [Render the blocks](#3-render-the-blocks). No block template directory has to be copied for the maps to render.
 
 Copy a component into the site when that block should use site markup. [Style the popup](#style-the-popup) has the files:
 
-| Site file | When to add it |
-| --- | --- |
-| `src/components/PinPopup.astro` | The Pins popup should use the site's layout. The We are here label does not use it. |
+| Site file                        | When to add it                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/components/PinPopup.astro`  | The Pins popup should use the site's layout. The We are here label does not use it.                |
 | `src/components/PinsBlock.astro` | The Pins block should pass `PinPopup` or sit in site markup. Register this file for `mapbox_pins`. |
-| `src/components/HereBlock.astro` | The We are here block should sit in site markup. Register this file for `mapbox_here`. |
+| `src/components/HereBlock.astro` | The We are here block should sit in site markup. Register this file for `mapbox_here`.             |
 
-Put the site's classes on those wrappers. Register the site file in `defineBlockComponents` in place of the package import. The Map, Service area, and Service area outline blocks use the same pattern when they need a site wrapper: a one-element component that renders `mapbox/map`, `mapbox/circle`, or `mapbox/polygon`.
+Put the site's classes on those wrappers. Register the site file in `defineBlockComponents` in place of the package import. The Map, Service area, and Service area outline blocks use the same pattern when they need a site wrapper: a one-element component that renders `@bytecore-dev/emdash-mapbox/map`, `@bytecore-dev/emdash-mapbox/circle`, or `@bytecore-dev/emdash-mapbox/polygon`.
 
 Deploy the site the same way as any other site change. The plugin is a dependency of that build. On Node, restart the server process with the new build. Save the Mapbox access token again only on a database that does not already have one.
-
-## Develop
-
-```sh
-pnpm install
-pnpm run validate
-pnpm run typecheck
-pnpm run test
-pnpm run build
-```
-
-`pnpm run dev` in this directory rebuilds the plugin on save. Reinstall or refresh the site link after a build when the site resolves `file:../mapbox`.
-
-`pnpm run test` builds the plugin and runs its tests through Worker Loader using EmDash's production sandbox wrapper and host bridge.
-
-## Publish
-
-```sh
-pnpm run login -- alice.example.com
-pnpm run publish          # builds and uploads artifacts to your PDS
-```
-
-To publish from GitHub Actions, run `pnpm run release:setup`. The command creates one shared workflow at the Git repository root.
-
-## Version bumps
-
-Bump `version` in `package.json` when you ship a release. `emdash-plugin.jsonc` omits `version` on purpose. The build reads it from `package.json`. Bump major for breaking changes, minor for new routes or hooks, and patch for fixes.
-
-Bump the version whenever `capabilities`, `allowedHosts`, or `storage` change in the manifest. Installed users have consented to the previous trust contract.

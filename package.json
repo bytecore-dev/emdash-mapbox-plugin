@@ -1,7 +1,21 @@
 {
-	"name": "mapbox",
+	"name": "@bytecore-dev/emdash-mapbox",
 	"version": "0.1.1",
-	"private": true,
+	"description": "EmDash plugin that shows a Mapbox GL JS map on a page.",
+	"license": "MIT",
+	"author": "Douglas McConnachie",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/bytecore-dev/emdash-mapbox-plugin.git"
+	},
+	"bugs": {
+		"url": "https://github.com/bytecore-dev/emdash-mapbox-plugin/issues"
+	},
+	"homepage": "https://github.com/bytecore-dev/emdash-mapbox-plugin#readme",
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": ["emdash", "emdash-plugin", "mapbox", "astro", "maps"],
 	"type": "module",
 	"packageManager": "pnpm@12.26.0",
 	"main": "dist/index.mjs",
@@ -38,7 +52,8 @@
 		"bundle": "emdash-plugin bundle",
 		"login": "emdash-plugin login",
 		"publish": "emdash-plugin publish",
-		"release:setup": "emdash-plugin release setup"
+		"release:setup": "emdash-plugin release setup",
+		"prepublishOnly": "pnpm run build"
 	},
 	"peerDependencies": {
 		"emdash": ">=0.12.0"

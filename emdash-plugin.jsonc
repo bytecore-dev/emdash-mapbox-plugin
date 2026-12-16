@@ -6,8 +6,8 @@
 
 	"license": "MIT",
 	"author": { "name": "Douglas McConnachie" },
-	"security": { "url": "https://github.com/dougal83/emdash-mapbox-plugin/issues" },
-	"repo": "https://github.com/dougal83/emdash-mapbox-plugin",
+	"security": { "url": "https://github.com/bytecore-dev/emdash-mapbox-plugin/issues" },
+	"repo": "https://github.com/bytecore-dev/emdash-mapbox-plugin",
 
 	// Trust contract — what runtime APIs the plugin asks for.
 	// Empty arrays mean no extra privileges beyond logging,
