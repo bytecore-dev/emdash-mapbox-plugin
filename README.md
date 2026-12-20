@@ -59,7 +59,7 @@ A site that already saved the earlier combined map block has to keep that saved 
 | Block                | Slug             | Import                                | What the editor sets                            |
 | -------------------- | ---------------- | ------------------------------------- | ----------------------------------------------- |
 | Map                  | `mapbox_map`     | `@bytecore-dev/emdash-mapbox/map`     | Centre and zoom                                 |
-| We are here          | `mapbox_here`    | `@bytecore-dev/emdash-mapbox/here`    | Centre, zoom, and one pin at that centre        |
+| We are here          | `mapbox_here`    | `@bytecore-dev/emdash-mapbox/here`    | Centre, zoom, one pin, and where a directions button sits |
 | Pins                 | `mapbox_pins`    | `@bytecore-dev/emdash-mapbox/pin-map` | Centre, zoom, up to 100 pins, and fly-to        |
 | Service area         | `mapbox_circle`  | `@bytecore-dev/emdash-mapbox/circle`  | Centre, zoom, a hex colour, and a diameter      |
 | Service area outline | `mapbox_polygon` | `@bytecore-dev/emdash-mapbox/polygon` | Centre, zoom, a hex colour, and polygon GeoJSON |
@@ -127,6 +127,8 @@ const components = defineBlockComponents<PageLayoutBlock>({
 **Map** (`@bytecore-dev/emdash-mapbox/map`) shows the centre and zoom. It has no pins and the camera stays still.
 
 **We are here** (`@bytecore-dev/emdash-mapbox/here`) draws one pin on that centre. The pin is the label, with an arrow under it pointing down at the location. The label and the arrow share one stroke. It has no close button. The words default to `We are here`. Change the label to change those words. The camera stays still. Popup text and a link belong on the Pins block.
+
+**Show directions button** is a menu on the block. It stays hidden until the editor picks a side or a corner: Top, Right, Bottom, Left, Top left, Top right, Bottom left, or Bottom right. The button reads Get Directions and opens driving directions to the pin. Google Maps is first, then Apple Maps, Waze, Bing Maps, and OpenStreetMap. Each one is a link that opens in a new tab, so the list works with script off. The button uses the browser's popover command where that exists, and the page script does the same where it does not. Copy `seed/seed.json` to the site as `seed/mapbox.json` and run the seed command in [Add the block types](#2-add-the-block-types) when the editor should offer the menu.
 
 **Pins** (`@bytecore-dev/emdash-mapbox/pin-map`) accepts up to 100 pins. A pin needs a longitude and latitude. A pin label, popup text, a popup image, and a popup link are optional. The marker name is the pin label, otherwise the popup text, otherwise the image alt, otherwise "Map pin". `fly_to` defaults to on. A click on a pin then flies the camera to that pin and zooms in by `fly_to_zoom` levels (2 unless the editor sets another whole number from 0 to 8). Enter or Space does the same flight. A click on the map that misses every pin, or the popup close button, closes an open popup and flies back to the block's centre and original zoom. Escape dismisses the popup and leaves the camera where it is. Turn `fly_to` off and clicks only open and close the popup. Editor text is not inserted as HTML. When the pin has a link, one link wraps the popup body, and a click on that body follows it. The link must be an `http(s)` URL or a same-site path. A pin with no popup content stays a marker, and a click still flies to it while `fly_to` is on.
 

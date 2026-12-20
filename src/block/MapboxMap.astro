@@ -4,6 +4,7 @@
  * In normal page flow the parent size is indefinite, so the block uses a 16:9
  * box from its own width and the map canvas fills that box.
  */
+import type { DirectionLink, DirectionPlace } from "../directions";
 import { pinLabel, type MapPin, type PinPopupComponent } from "../pins";
 
 interface Props {
@@ -15,6 +16,10 @@ interface Props {
 	flyToZoom?: number;
 	pins?: MapPin[];
 	popup?: PinPopupComponent;
+	/** Driving directions, in menu order. Empty hides the button. */
+	directions?: DirectionLink[];
+	/** Side or corner for the button. Omit it to keep the button hidden. */
+	directionsPlace?: DirectionPlace;
 	regionLabel?: string;
 }
 
@@ -27,8 +32,13 @@ const {
 	flyToZoom = 2,
 	pins = [],
 	popup: Popup,
+	directions = [],
+	directionsPlace,
 	regionLabel = "Map",
 } = Astro.props;
+const showDirections = Boolean(directionsPlace) && directions.length > 0;
+const directionsTriggerId = `${containerId}-directions`;
+const directionsMenuId = `${containerId}-directions-menu`;
 ---
 
 <div
@@ -95,11 +105,41 @@ const {
 			</ul>
 		)
 	}
+	{
+		showDirections && (
+			<div class="mapbox-map__directions" data-directions-place={directionsPlace}>
+				<button
+					id={directionsTriggerId}
+					class="mapbox-map__directions-button"
+					type="button"
+					aria-haspopup="menu"
+					aria-expanded="false"
+					data-mapbox-directions-trigger
+					commandfor={directionsMenuId}
+					command="toggle-popover"
+				>
+					Get Directions
+					<span class="mapbox-map__directions-chevron" aria-hidden="true"></span>
+				</button>
+				<div id={directionsMenuId} class="mapbox-map__directions-menu" popover="auto">
+					<div focusgroup="menu nomemory" aria-labelledby={directionsTriggerId}>
+						{directions.map((link) => (
+							<a href={link.href} target="_blank" rel="noopener noreferrer">
+								{link.label}
+							</a>
+						))}
+					</div>
+				</div>
+			</div>
+		)
+	}
 </div>
 
 <script>
+	import { mountDirectionMenus } from "../browser/directions-menu";
 	import { mountMapboxMaps } from "../browser/mount-maps";
 
+	void mountDirectionMenus();
 	void mountMapboxMaps();
 </script>
 
@@ -252,7 +292,206 @@ const {
 		border-top: 10px solid #fff;
 	}
 
+	/*
+	 * Placement uses the physical sides of the map. Left means the left edge.
+	 * The box ignores clicks except on the button and the open menu. Bottom places sit above the
+	 * Mapbox logo and attribution. The menu is a popover, so the map does not clip it.
+	 */
+	.mapbox-map__directions {
+		position: absolute;
+		z-index: 2;
+		display: flex;
+		pointer-events: none;
+	}
+
+	.mapbox-map__directions[data-directions-place="top"],
+	.mapbox-map__directions[data-directions-place="bottom"] {
+		left: 0;
+		right: 0;
+		justify-content: center;
+	}
+
+	.mapbox-map__directions[data-directions-place="top"] {
+		top: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="bottom"] {
+		bottom: 2.5rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="left"],
+	.mapbox-map__directions[data-directions-place="right"] {
+		top: 0;
+		bottom: 0;
+		align-items: center;
+	}
+
+	.mapbox-map__directions[data-directions-place="left"] {
+		left: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="right"] {
+		right: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="top-left"] {
+		top: 0.75rem;
+		left: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="top-right"] {
+		top: 0.75rem;
+		right: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="bottom-left"] {
+		bottom: 2.5rem;
+		left: 0.75rem;
+	}
+
+	.mapbox-map__directions[data-directions-place="bottom-right"] {
+		bottom: 2.5rem;
+		right: 0.75rem;
+	}
+
+	.mapbox-map__directions-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		box-sizing: border-box;
+		min-block-size: 2.75rem;
+		padding-inline: 0.75rem;
+		border: 1px solid #1c1c1c;
+		border-radius: 0.5rem;
+		background-color: #fff;
+		color: #1c1c1c;
+		font-family: system-ui, sans-serif;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.2;
+		pointer-events: auto;
+		cursor: pointer;
+	}
+
+	.mapbox-map__directions-button[aria-expanded="true"] {
+		background-color: #f2f2f2;
+	}
+
+	.mapbox-map__directions-button:focus-visible {
+		outline: 2px solid CanvasText;
+		outline-offset: 2px;
+	}
+
+	.mapbox-map__directions-chevron {
+		inline-size: 0.45rem;
+		block-size: 0.45rem;
+		margin-block-start: -0.15rem;
+		border-right: 2px solid currentColor;
+		border-bottom: 2px solid currentColor;
+		rotate: 45deg;
+	}
+
+	.mapbox-map__directions-menu {
+		padding: 0.25rem;
+		border: 1px solid #1c1c1c;
+		border-radius: 0.5rem;
+		background: #fff;
+		color: #1c1c1c;
+		font-family: system-ui, sans-serif;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.2;
+		/* The placement box is pointer-events: none. The menu must opt back in or clicks pass through to the map. */
+		pointer-events: auto;
+	}
+
+	.mapbox-map__directions-menu [focusgroup] {
+		display: grid;
+		min-inline-size: 10rem;
+	}
+
+	.mapbox-map__directions-menu a {
+		padding: 0.45rem 0.7rem;
+		border-radius: 0.35rem;
+		color: inherit;
+		text-decoration: none;
+		pointer-events: auto;
+		cursor: pointer;
+	}
+
+	.mapbox-map__directions-menu a:hover {
+		background: #f2f2f2;
+	}
+
+	.mapbox-map__directions-menu a:focus-visible {
+		outline: 2px solid CanvasText;
+		outline-offset: 2px;
+		background: #f2f2f2;
+	}
+
+	@supports (position-area: block-end) {
+		.mapbox-map__directions-menu {
+			inset: auto;
+			margin: 0;
+			position-area: block-end span-inline-end;
+			position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+		}
+	}
+
+	@supports not (position-area: block-end) {
+		.mapbox-map__directions-menu {
+			position: fixed;
+			inset: auto;
+			margin: 0;
+		}
+	}
+
+	@supports not selector(:popover-open) {
+		.mapbox-map__directions-menu:not(.\:popover-open) {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		@supports selector(:popover-open) {
+			.mapbox-map__directions-menu {
+				opacity: 0;
+				translate: 0 -0.25rem;
+				transition: opacity, translate, display, overlay;
+				transition-duration: 0.15s;
+				transition-behavior: allow-discrete;
+			}
+
+			.mapbox-map__directions-menu:popover-open {
+				opacity: 1;
+				translate: 0 0;
+				transition-duration: 0.1s;
+			}
+
+			.mapbox-map__directions-menu:popover-open {
+				@starting-style {
+					opacity: 0;
+					translate: 0 -0.25rem;
+				}
+			}
+		}
+	}
+
 	@media (forced-colors: active) {
+		.mapbox-map__directions-button,
+		.mapbox-map__directions-menu {
+			border-color: CanvasText;
+			background: Canvas;
+			color: CanvasText;
+		}
+
+		.mapbox-map__directions-menu a:hover,
+		.mapbox-map__directions-menu a:focus-visible {
+			background: Highlight;
+			color: HighlightText;
+		}
+
 		:global(.mapbox-map__here-label) {
 			border: 1px solid CanvasText;
 			background-color: Canvas;

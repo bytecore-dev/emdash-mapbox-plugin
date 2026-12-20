@@ -45,6 +45,7 @@
 		"src/block",
 		"src/browser",
 		"src/area.ts",
+		"src/directions.ts",
 		"src/map-container.ts",
 		"src/pins.ts",
 		"seed"
@@ -72,6 +73,7 @@
 		"vitest": "^4.1.0"
 	},
 	"dependencies": {
+		"@oddbird/popover-polyfill": "^0.7.3",
 		"mapbox-gl": "3.36.0"
 	}
 }

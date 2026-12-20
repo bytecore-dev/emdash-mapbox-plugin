@@ -3,6 +3,7 @@
  * One pin at the map centre. Register it as the `mapbox_here` page block.
  * The access token comes from plugin settings.
  */
+import { directionLinks, readDirectionsPlace } from "../directions";
 import { mapElementId, readMapView } from "../map-container";
 import { readHerePin, type PinPopupComponent } from "../pins";
 import MapboxMap from "./MapboxMap.astro";
@@ -14,6 +15,7 @@ interface HereValue {
 	latitude?: number;
 	zoom?: number;
 	label?: string | null;
+	directions?: string | boolean | null;
 	text?: string | null;
 	image?: unknown;
 	link?: string | null;
@@ -29,6 +31,8 @@ interface Props {
 	latitude?: number;
 	zoom?: number;
 	label?: string;
+	/** Directions button place. Hidden, or a side or corner of the map. */
+	directions?: string | boolean;
 	text?: string;
 	image?: unknown;
 	link?: string;
@@ -45,6 +49,7 @@ const {
 	latitude,
 	zoom,
 	label,
+	directions,
 	text,
 	link,
 	containerId,
@@ -52,6 +57,7 @@ const {
 	popup,
 } = Astro.props;
 const view = readMapView(value?.longitude ?? longitude, value?.latitude ?? latitude, value?.zoom ?? zoom);
+const directionsPlace = readDirectionsPlace(value?.directions ?? directions);
 const anchor = (value?.anchor_id ?? anchorId ?? "").trim();
 const requested = (value?.container_id ?? containerId ?? "").trim();
 const container = mapElementId(blockKey || value?._key, requested || "here");
@@ -77,6 +83,8 @@ const missing = "This map needs a longitude, latitude, and zoom level.";
 				zoom={view.zoom}
 				pins={[pin]}
 				popup={popup}
+				directions={directionsPlace ? directionLinks(view.latitude, view.longitude) : undefined}
+				directionsPlace={directionsPlace ?? undefined}
 				regionLabel="Map showing where we are"
 			/>
 		)

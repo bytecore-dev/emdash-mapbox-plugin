@@ -74,7 +74,7 @@
 		{
 			"slug": "mapbox_here",
 			"label": "We are here",
-			"description": "A Mapbox map with one pin at the centre. The label stays on the pin. Set the access token in the Mapbox plugin settings.",
+			"description": "A Mapbox map with one pin at the centre. The label stays on the pin. An optional button opens directions to that pin. Set the access token in the Mapbox plugin settings.",
 			"icon": "map-pin",
 			"category": "Mapbox",
 			"currentVersion": 1,
@@ -123,6 +123,25 @@
 							"defaultValue": "We are here",
 							"validation": {
 								"maxLength": 80
+							}
+						},
+						{
+							"slug": "directions",
+							"label": "Show directions button",
+							"type": "select",
+							"defaultValue": "Hidden",
+							"validation": {
+								"options": [
+									"Hidden",
+									"Top",
+									"Right",
+									"Bottom",
+									"Left",
+									"Top left",
+									"Top right",
+									"Bottom left",
+									"Bottom right"
+								]
 							}
 						},
 						{
