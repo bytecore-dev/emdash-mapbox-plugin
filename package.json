@@ -1,6 +1,6 @@
 {
 	"name": "@bytecore-dev/emdash-mapbox",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "EmDash plugin that shows a Mapbox GL JS map on a page.",
 	"license": "MIT",
 	"author": "Douglas McConnachie",
